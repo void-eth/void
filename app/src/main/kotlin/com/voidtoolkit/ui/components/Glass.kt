@@ -57,6 +57,7 @@ fun LiquidGlass(
     refractionAmount: Dp = 24.dp,
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
+    role: Role = Role.Button,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -98,7 +99,7 @@ fun LiquidGlass(
                     Modifier.clickable(
                         interactionSource = null,
                         indication = null,
-                        role = Role.Button,
+                        role = role,
                         onClickLabel = onClickLabel,
                         onClick = onClick,
                     )

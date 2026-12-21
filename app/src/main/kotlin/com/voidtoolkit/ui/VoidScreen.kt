@@ -19,18 +19,21 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,14 +42,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -71,6 +76,12 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
     val contentBackdrop = rememberLayerBackdrop()
     val scope by vm.scope.collectAsState()
     var menuOpen by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(vm.query, vm.filter, vm.sortOrder) {
+        listState.scrollToItem(0)
+    }
 
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -108,21 +119,32 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
             }
 
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     start = 16.dp,
                     end = 16.dp,
-                    top = topInset + 86.dp,
-                    bottom = bottomInset + 24.dp,
+                    top = topInset + 8.dp,
+                    bottom = bottomInset + 92.dp,
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                item(key = "header") {
+                    AppListHeader(
+                        filterLabel = filterLabel,
+                        visibleApps = vm.visibleApps.size,
+                        scopeCount = scope.size,
+                    )
+                }
                 items(vm.visibleApps, key = { it.packageName }) { info ->
                     AppRow(
                         info = info,
                         inScope = scope.contains(info.packageName),
                         backdrop = backgroundBackdrop,
-                        onClick = { vm.onAppTapped(info) },
+                        onClick = {
+                            focusManager.clearFocus()
+                            vm.onAppTapped(info)
+                        },
                     )
                 }
                 if (!vm.isLoading && vm.visibleApps.isEmpty()) {
@@ -142,13 +164,16 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
         SearchChrome(
             query = vm.query,
             onQuery = vm::onQuery,
-            onMenu = { menuOpen = true },
+            onMenu = {
+                focusManager.clearFocus()
+                menuOpen = true
+            },
             searchHint = searchHint,
             controlsDescription = controlsDescription,
             controlsActive = vm.filter != AppFilter.USER_APPS || vm.sortOrder != SortOrder.INSTALL_DESC,
             backdrop = contentBackdrop,
             modifier = Modifier
-                .align(Alignment.TopCenter)
+                .align(Alignment.BottomCenter)
                 .then(if (menuOpen) Modifier.clearAndSetSemantics { } else Modifier),
         )
 
@@ -186,10 +211,12 @@ private fun SearchChrome(
     modifier: Modifier = Modifier,
 ) {
     val capsule = remember { Capsule() }
+    val searchFocus = remember { FocusRequester() }
     Row(
         modifier
             .fillMaxWidth()
-            .statusBarsPadding()
+            .imePadding()
+            .navigationBarsPadding()
             .padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -198,11 +225,68 @@ private fun SearchChrome(
             backdrop = backdrop,
             shape = capsule,
             modifier = Modifier
+                .weight(1f)
+                .height(56.dp),
+            tint = Color(0x18FFFFFF),
+            blurRadius = 5.dp,
+            onClick = { searchFocus.requestFocus() },
+            onClickLabel = "Focus search",
+        ) {
+            Row(
+                Modifier
+                    .fillMaxSize()
+                    .padding(start = 18.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SearchIcon(Modifier.size(19.dp), Color(0xC7FFFFFF))
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .padding(start = 12.dp),
+                ) {
+                    if (query.isEmpty()) {
+                        Text(
+                            text = searchHint,
+                            color = Color(0xD1FFFFFF),
+                            fontSize = 16.sp,
+                            maxLines = 1,
+                            modifier = Modifier.clearAndSetSemantics { },
+                        )
+                    }
+                    BasicTextField(
+                        value = query,
+                        onValueChange = onQuery,
+                        singleLine = true,
+                        textStyle = TextStyle(color = Color.White, fontSize = 16.sp),
+                        cursorBrush = SolidColor(Color.White),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(searchFocus)
+                            .semantics { contentDescription = searchHint },
+                    )
+                }
+                if (query.isNotEmpty()) {
+                    Box(
+                        Modifier
+                            .size(44.dp)
+                            .semantics { contentDescription = "Clear search" }
+                            .bouncyClick({ onQuery("") }, pressedScale = 0.88f),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CloseIcon(Modifier.size(15.dp), Color(0xD9FFFFFF))
+                    }
+                }
+            }
+        }
+
+        LiquidGlass(
+            backdrop = backdrop,
+            shape = capsule,
+            modifier = Modifier
                 .size(56.dp)
-                .semantics {
-                    contentDescription = controlsDescription
-                },
-            tint = Color(0x14FFFFFF),
+                .semantics { contentDescription = controlsDescription },
+            tint = Color(0x18FFFFFF),
+            blurRadius = 5.dp,
             onClick = onMenu,
             onClickLabel = "Open app controls",
         ) {
@@ -218,51 +302,34 @@ private fun SearchChrome(
                 )
             }
         }
+    }
+}
 
-        LiquidGlass(
-            backdrop = backdrop,
-            shape = capsule,
-            modifier = Modifier
-                .weight(1f)
-                .height(56.dp),
-            tint = Color(0x14FFFFFF),
-        ) {
-            Row(
-                Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.weight(1f)) {
-                    if (query.isEmpty()) {
-                        Text(searchHint, color = Color(0xD1FFFFFF), fontSize = 16.sp)
-                    }
-                    BasicTextField(
-                        value = query,
-                        onValueChange = onQuery,
-                        singleLine = true,
-                        textStyle = TextStyle(color = Color.White, fontSize = 16.sp),
-                        cursorBrush = SolidColor(Color.White),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { stateDescription = searchHint },
-                    )
-                }
-                if (query.isEmpty()) {
-                    SearchIcon(Modifier.size(20.dp), Color(0xB3FFFFFF))
-                } else {
-                    Box(
-                        Modifier
-                            .size(48.dp)
-                            .semantics { contentDescription = "Clear search" }
-                            .bouncyClick({ onQuery("") }, pressedScale = 0.88f),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CloseIcon(Modifier.size(15.dp), Color(0xD9FFFFFF))
-                    }
-                }
-            }
-        }
+@Composable
+private fun AppListHeader(
+    filterLabel: String,
+    visibleApps: Int,
+    scopeCount: Int,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 4.dp, top = 12.dp, bottom = 10.dp),
+    ) {
+        Text(
+            text = "Apps",
+            color = Color.White,
+            fontSize = 34.sp,
+            lineHeight = 40.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+        )
+        Text(
+            text = "$visibleApps $filterLabel | $scopeCount scoped",
+            color = Color(0xFFABB0BF),
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
+            modifier = Modifier.padding(top = 2.dp),
+        )
     }
 }
 
@@ -341,8 +408,8 @@ private fun VoidBackground() {
             )
         }
 
-        // Barely-there ambient so the glass has something to catch on pure black.
-        glow(Color(0x146D5BFF), 0.12f + 0.08f * phase, 0.08f, 0.8f)
-        glow(Color(0x1022C9FF), 0.9f - 0.08f * phase, 0.95f, 0.7f)
+        // Subtle aurora gives the glass color while keeping most pixels black.
+        glow(Color(0x2B6D5BFF), 0.12f + 0.08f * phase, 0.08f, 0.8f)
+        glow(Color(0x2222C9FF), 0.9f - 0.08f * phase, 0.95f, 0.7f)
     }
 }

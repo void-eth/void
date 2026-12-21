@@ -70,19 +70,28 @@ fun AppRow(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             AppIcon(info.icon, Modifier.size(48.dp))
-            Column(Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center,
+            ) {
                 Text(
                     text = info.label,
+                    modifier = Modifier.fillMaxWidth(),
                     color = Color(0xFFF7F8FC),
                     fontSize = 16.sp,
+                    lineHeight = 20.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = info.packageName,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 1.dp),
                     color = Color(0xFFC1C5D2),
                     fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

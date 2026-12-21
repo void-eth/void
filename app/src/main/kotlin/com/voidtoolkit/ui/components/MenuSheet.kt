@@ -6,6 +6,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -15,14 +18,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -30,26 +34,38 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.Backdrop
+import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import com.voidtoolkit.data.AppFilter
 import com.voidtoolkit.data.SortOrder
 import com.voidtoolkit.ui.theme.VoidColors
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
-private val PanelShape = RoundedCornerShape(34.dp)
-private val SegmentShape = RoundedCornerShape(15.dp)
-private val CardShape = RoundedCornerShape(20.dp)
+private val MenuPanelShape = RoundedCornerShape(28.dp)
 
 @Composable
 fun MenuSheet(
@@ -64,290 +80,345 @@ fun MenuSheet(
     onSort: (SortOrder) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(spring(stiffness = 500f)),
-        exit = fadeOut(spring(stiffness = 700f)),
-    ) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(Color(0x80000000))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    role = Role.Button,
-                    onClickLabel = "Close controls",
-                    onClick = onDismiss,
-                ),
-        )
+    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val closeFocus = remember { FocusRequester() }
+
+    LaunchedEffect(visible) {
+        if (visible) closeFocus.requestFocus()
     }
 
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(spring(stiffness = 420f)) + scaleIn(
-            initialScale = 0.92f,
-            animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
-        ),
-        exit = fadeOut(spring(stiffness = 700f)) + scaleOut(
-            targetScale = 0.96f,
-            animationSpec = spring(dampingRatio = 1f, stiffness = 700f),
-        ),
-    ) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.systemBars)
-                .padding(12.dp)
-                .liquidGlass(
-                    backdrop = backdrop,
-                    shape = PanelShape,
-                    tint = Color(0x66030408),
-                    blurRadius = 24.dp,
-                    refractionHeight = 18.dp,
-                    refractionAmount = 36.dp,
-                )
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {},
+    Box(Modifier.fillMaxSize()) {
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn(spring(stiffness = 500f)),
+            exit = fadeOut(spring(stiffness = 700f)),
+        ) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Color(0x70000000))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        role = Role.Button,
+                        onClickLabel = "Close controls",
+                        onClick = onDismiss,
+                    )
+                    .semantics { contentDescription = "Dismiss controls" },
+            )
+        }
+
+        AnimatedVisibility(
+            visible = visible,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = fadeIn(spring(stiffness = 420f)) +
+                scaleIn(
+                    initialScale = 0.92f,
+                    animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
+                ) +
+                slideInVertically(
+                    initialOffsetY = { it / 4 },
+                    animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f),
                 ),
+            exit = fadeOut(spring(stiffness = 700f)) +
+                scaleOut(targetScale = 0.96f) +
+                slideOutVertically(targetOffsetY = { it / 5 }),
         ) {
             Column(
                 Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                    .fillMaxWidth()
+                    .widthIn(max = 370.dp)
+                    .padding(
+                        start = 18.dp,
+                        end = 18.dp,
+                        bottom = bottomInset + 78.dp,
+                    ),
+                horizontalAlignment = Alignment.End,
             ) {
-                Header(onDismiss)
-
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(top = 18.dp),
+                LiquidGlass(
+                    backdrop = backdrop,
+                    shape = Capsule(),
+                    modifier = Modifier
+                        .size(48.dp)
+                        .focusRequester(closeFocus)
+                        .semantics { contentDescription = "Close controls" },
+                    tint = Color(0x1AFFFFFF),
+                    blurRadius = 5.dp,
+                    onClick = onDismiss,
+                    onClickLabel = "Close controls",
                 ) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        StatCard(
-                            value = visibleApps.toString(),
-                            label = shownLabel,
-                            modifier = Modifier.weight(1f),
-                        )
-                        StatCard(
-                            value = scopeCount.toString(),
-                            label = "LSPosed targets",
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-
-                    ScopeHint()
-
-                    SectionLabel("Show apps")
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .selectableGroup()
-                            .clip(SegmentShape)
-                            .background(Color(0x19000000))
-                            .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        FilterSegment(
-                            label = "User apps",
-                            selected = filter == AppFilter.USER_APPS,
-                            modifier = Modifier.weight(1f),
-                        ) { onFilter(AppFilter.USER_APPS) }
-                        FilterSegment(
-                            label = "System",
-                            selected = filter == AppFilter.SYSTEM_APPS,
-                            modifier = Modifier.weight(1f),
-                        ) { onFilter(AppFilter.SYSTEM_APPS) }
-                        FilterSegment(
-                            label = "All apps",
-                            selected = filter == AppFilter.ALL_APPS,
-                            modifier = Modifier.weight(1f),
-                        ) { onFilter(AppFilter.ALL_APPS) }
-                    }
-
-                    SectionLabel("Sort order")
-                    Column(Modifier.selectableGroup()) {
-                        SortCard(
-                            title = "Recently installed",
-                            subtitle = "Newest apps first",
-                            selected = sort == SortOrder.INSTALL_DESC,
-                        ) { onSort(SortOrder.INSTALL_DESC) }
-                        SortCard(
-                            title = "Oldest installed",
-                            subtitle = "First installed apps first",
-                            selected = sort == SortOrder.INSTALL_ASC,
-                        ) { onSort(SortOrder.INSTALL_ASC) }
-                        SortCard(
-                            title = "Name",
-                            subtitle = "Alphabetical, A to Z",
-                            selected = sort == SortOrder.NAME,
-                        ) { onSort(SortOrder.NAME) }
-                    }
+                    CloseIcon(Modifier.align(Alignment.Center).size(17.dp), Color.White)
                 }
 
-                Text(
-                    text = "Saved automatically",
-                    color = Color(0xFFA9AEBE),
-                    fontSize = 12.sp,
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .padding(top = 12.dp),
-                )
+                Spacer(Modifier.height(8.dp))
+
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 510.dp)
+                        .semantics { paneTitle = "App controls" }
+                        .liquidGlass(
+                            backdrop = backdrop,
+                            shape = MenuPanelShape,
+                            tint = Color(0x4D06101A),
+                            blurRadius = 22.dp,
+                            refractionHeight = 18.dp,
+                            refractionAmount = 36.dp,
+                        ),
+                ) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(8.dp),
+                    ) {
+                        MenuHeader(
+                            shownLabel = shownLabel,
+                            visibleApps = visibleApps,
+                            scopeCount = scopeCount,
+                        )
+
+                        MenuDivider()
+                        MenuSectionLabel("Show apps")
+
+                        Column(Modifier.selectableGroup()) {
+                            GlassMenuItem(
+                                backdrop = backdrop,
+                                icon = ControlGlyph.PERSON,
+                                label = "User apps",
+                                selected = filter == AppFilter.USER_APPS,
+                            ) { onFilter(AppFilter.USER_APPS) }
+                            GlassMenuItem(
+                                backdrop = backdrop,
+                                icon = ControlGlyph.SYSTEM,
+                                label = "System apps",
+                                selected = filter == AppFilter.SYSTEM_APPS,
+                            ) { onFilter(AppFilter.SYSTEM_APPS) }
+                            GlassMenuItem(
+                                backdrop = backdrop,
+                                icon = ControlGlyph.GRID,
+                                label = "All apps",
+                                selected = filter == AppFilter.ALL_APPS,
+                            ) { onFilter(AppFilter.ALL_APPS) }
+                        }
+
+                        MenuDivider()
+                        MenuSectionLabel("Sort by")
+
+                        Column(Modifier.selectableGroup()) {
+                            GlassMenuItem(
+                                backdrop = backdrop,
+                                icon = ControlGlyph.RECENT,
+                                label = "Recently installed",
+                                selected = sort == SortOrder.INSTALL_DESC,
+                            ) { onSort(SortOrder.INSTALL_DESC) }
+                            GlassMenuItem(
+                                backdrop = backdrop,
+                                icon = ControlGlyph.OLDEST,
+                                label = "Oldest installed",
+                                selected = sort == SortOrder.INSTALL_ASC,
+                            ) { onSort(SortOrder.INSTALL_ASC) }
+                            GlassMenuItem(
+                                backdrop = backdrop,
+                                icon = ControlGlyph.NAME,
+                                label = "Name, A to Z",
+                                selected = sort == SortOrder.NAME,
+                            ) { onSort(SortOrder.NAME) }
+                        }
+
+                        MenuDivider()
+                        Text(
+                            text = "Tap an app to add or remove its LSPosed scope.",
+                            color = Color(0xFFB9BDCA),
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        )
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun Header(onDismiss: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = "Void controls",
-                color = Color.White,
-                fontSize = 26.sp,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = "Filter and sort installed apps",
-                color = Color(0xFFABB0C0),
-                fontSize = 13.sp,
-            )
-        }
-        Box(
-            Modifier
-                .size(44.dp)
-                .semantics { contentDescription = "Close controls" }
-                .bouncyClick(onDismiss, pressedScale = 0.9f)
-                .clip(CircleShape)
-                .background(Color(0x18FFFFFF)),
-            contentAlignment = Alignment.Center,
-        ) {
-            CloseIcon(Modifier.size(18.dp), Color(0xFFDDE0EA))
-        }
-    }
-}
-
-@Composable
-private fun StatCard(value: String, label: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier
-            .clip(CardShape)
-            .background(Color(0x12FFFFFF))
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-    ) {
-        Text(
-            text = value,
-            color = Color.White,
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold,
-        )
-        Text(text = label, color = Color(0xFFB3B7C5), fontSize = 12.sp)
-    }
-}
-
-@Composable
-private fun ScopeHint() {
-    Text(
-        text = "Tap Add to request LSPosed scope. Tap Scoped to remove it.",
-        color = Color(0xFFB6BAC8),
-        fontSize = 13.sp,
-        lineHeight = 18.sp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 12.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color(0x0FFFFFFF))
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-    )
-}
-
-@Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text = text.uppercase(),
-        color = Color(0xFFA5AABA),
-        fontSize = 11.sp,
-        fontWeight = FontWeight.SemiBold,
-        letterSpacing = 1.2.sp,
-        modifier = Modifier.padding(top = 22.dp, bottom = 9.dp, start = 3.dp),
-    )
-}
-
-@Composable
-private fun FilterSegment(
-    label: String,
-    selected: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier
-            .heightIn(min = 46.dp)
-            .semantics {
-                this.selected = selected
-            }
-            .bouncyClick(onClick, role = Role.RadioButton, pressedScale = 0.94f)
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) Color(0x2EFFFFFF) else Color.Transparent),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            color = if (selected) Color.White else Color(0xFFADB1C0),
-            fontSize = 12.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-        )
-    }
-}
-
-@Composable
-private fun SortCard(
-    title: String,
-    subtitle: String,
-    selected: Boolean,
-    onClick: () -> Unit,
+private fun MenuHeader(
+    shownLabel: String,
+    visibleApps: Int,
+    scopeCount: Int,
 ) {
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(bottom = 8.dp)
-            .semantics {
-                this.selected = selected
-            }
-            .bouncyClick(onClick, role = Role.RadioButton, pressedScale = 0.97f)
-            .clip(CardShape)
-            .background(if (selected) Color(0x267C8CFF) else Color(0x0DFFFFFF))
-            .padding(horizontal = 15.dp, vertical = 13.dp),
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                text = title,
-                color = if (selected) Color.White else Color(0xFFE1E3EB),
-                fontSize = 15.sp,
+                text = "App controls",
+                color = Color.White,
+                fontSize = 18.sp,
+                lineHeight = 22.sp,
                 fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() },
             )
-            Text(text = subtitle, color = Color(0xFFA1A5B4), fontSize = 12.sp)
+            Text(
+                text = "$visibleApps $shownLabel | $scopeCount scoped",
+                color = Color(0xFFC2C6D3),
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+            )
         }
-        Box(
+        Text(
+            text = "Auto-saved",
+            color = VoidColors.ScopeOn,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+@Composable
+private fun GlassMenuItem(
+    backdrop: Backdrop,
+    icon: ControlGlyph,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val shape = remember { RoundedRectangle(18.dp) }
+    LiquidGlass(
+        backdrop = backdrop,
+        shape = shape,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .semantics { this.selected = selected },
+        tint = if (selected) Color(0x337C9CFF) else Color(0x08FFFFFF),
+        blurRadius = if (selected) 4.dp else 1.dp,
+        refractionHeight = 11.dp,
+        refractionAmount = 22.dp,
+        onClick = onClick,
+        onClickLabel = "Select $label",
+        role = Role.RadioButton,
+    ) {
+        Row(
             Modifier
-                .size(22.dp)
-                .clip(CircleShape)
-                .background(if (selected) VoidColors.Accent else Color(0x1FFFFFFF)),
-            contentAlignment = Alignment.Center,
+                .fillMaxSize()
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            ControlIcon(icon, Modifier.size(22.dp), Color(0xFFE6E9F2))
+            Text(
+                text = label,
+                color = Color(0xFFF2F4FA),
+                fontSize = 15.sp,
+                lineHeight = 19.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 14.dp),
+            )
             if (selected) {
-                CheckIcon(Modifier.size(13.dp), Color(0xFF080A14))
+                CheckIcon(Modifier.size(16.dp), Color.White)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuSectionLabel(text: String) {
+    Text(
+        text = text.uppercase(),
+        color = Color(0xFFAEB3C2),
+        fontSize = 10.sp,
+        letterSpacing = 1.1.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(start = 14.dp, top = 2.dp, bottom = 5.dp),
+    )
+}
+
+@Composable
+private fun MenuDivider() {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 6.dp)
+            .height(1.dp)
+            .background(Color(0x24FFFFFF)),
+    )
+}
+
+private enum class ControlGlyph { PERSON, SYSTEM, GRID, RECENT, OLDEST, NAME }
+
+@Composable
+private fun ControlIcon(
+    glyph: ControlGlyph,
+    modifier: Modifier = Modifier,
+    color: Color,
+) {
+    Canvas(modifier) {
+        val stroke = size.minDimension * 0.075f
+        val style = Stroke(stroke, cap = StrokeCap.Round)
+        val w = size.width
+        val h = size.height
+
+        when (glyph) {
+            ControlGlyph.PERSON -> {
+                drawCircle(color, radius = w * 0.16f, center = Offset(w * 0.5f, h * 0.31f), style = style)
+                drawArc(
+                    color = color,
+                    startAngle = 205f,
+                    sweepAngle = 130f,
+                    useCenter = false,
+                    topLeft = Offset(w * 0.2f, h * 0.48f),
+                    size = Size(w * 0.6f, h * 0.5f),
+                    style = style,
+                )
+            }
+
+            ControlGlyph.SYSTEM -> {
+                drawCircle(color, radius = w * 0.19f, center = Offset(w / 2f, h / 2f), style = style)
+                repeat(8) { index ->
+                    val angle = index * PI.toFloat() / 4f
+                    drawLine(
+                        color,
+                        Offset(w / 2f + cos(angle) * w * 0.27f, h / 2f + sin(angle) * h * 0.27f),
+                        Offset(w / 2f + cos(angle) * w * 0.39f, h / 2f + sin(angle) * h * 0.39f),
+                        strokeWidth = stroke,
+                        cap = StrokeCap.Round,
+                    )
+                }
+            }
+
+            ControlGlyph.GRID -> {
+                val cell = w * 0.25f
+                val gap = w * 0.12f
+                val start = w * 0.19f
+                repeat(2) { row ->
+                    repeat(2) { column ->
+                        drawRoundRect(
+                            color = color,
+                            topLeft = Offset(start + column * (cell + gap), start + row * (cell + gap)),
+                            size = Size(cell, cell),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.05f),
+                            style = style,
+                        )
+                    }
+                }
+            }
+
+            ControlGlyph.RECENT, ControlGlyph.OLDEST -> {
+                drawCircle(color, radius = w * 0.36f, center = Offset(w / 2f, h / 2f), style = style)
+                drawLine(color, Offset(w / 2f, h / 2f), Offset(w / 2f, h * 0.28f), stroke, StrokeCap.Round)
+                val endX = if (glyph == ControlGlyph.RECENT) w * 0.68f else w * 0.32f
+                drawLine(color, Offset(w / 2f, h / 2f), Offset(endX, h * 0.6f), stroke, StrokeCap.Round)
+            }
+
+            ControlGlyph.NAME -> {
+                drawLine(color, Offset(w * 0.22f, h * 0.28f), Offset(w * 0.78f, h * 0.28f), stroke, StrokeCap.Round)
+                drawLine(color, Offset(w * 0.22f, h * 0.5f), Offset(w * 0.65f, h * 0.5f), stroke, StrokeCap.Round)
+                drawLine(color, Offset(w * 0.22f, h * 0.72f), Offset(w * 0.52f, h * 0.72f), stroke, StrokeCap.Round)
             }
         }
     }
