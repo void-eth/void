@@ -1,8 +1,6 @@
 package com.voidtoolkit.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +12,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -54,7 +52,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -148,7 +145,9 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                 isRefreshing = vm.isRefreshing,
                 onRefresh = vm::refresh,
                 state = pullState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .imePadding(),
                 indicator = {
                     PullToRefreshDefaults.IndicatorBox(
                         state = pullState,
@@ -363,21 +362,12 @@ private fun SearchChrome(
     val palette = VoidThemePalette.current
     val capsule = remember { Capsule() }
     val searchFocus = remember { FocusRequester() }
-    val density = LocalDensity.current
-    val imeVisible = WindowInsets.ime.getBottom(density) > 0
-    val keyboardLift by animateDpAsState(
-        targetValue = if (imeVisible) 20.dp else 0.dp,
-        animationSpec = spring(dampingRatio = 0.9f, stiffness = 700f),
-        label = "keyboardLift",
-    )
 
     Row(
         modifier
             .fillMaxWidth()
-            .then(
-                if (imeVisible) Modifier.padding(bottom = keyboardLift)
-                else Modifier.navigationBarsPadding(),
-            )
+            .imePadding()
+            .navigationBarsPadding()
             .padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
