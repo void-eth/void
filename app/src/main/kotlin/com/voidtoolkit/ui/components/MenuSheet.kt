@@ -144,6 +144,7 @@ fun MenuSheet(
                     blurRadius = 5.dp,
                     onClick = onDismiss,
                     onClickLabel = "Close controls",
+                    motionScale = 0.35f,
                 ) {
                     CloseIcon(Modifier.align(Alignment.Center).size(17.dp), Color.White)
                 }
@@ -279,6 +280,7 @@ private fun GlassMenuItem(
         onClick = onClick,
         onClickLabel = "Select $label",
         role = Role.RadioButton,
+        motionScale = 0.35f,
     ) {
         Row(
             Modifier

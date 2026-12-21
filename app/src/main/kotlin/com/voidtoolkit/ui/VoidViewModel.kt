@@ -29,7 +29,10 @@ class VoidViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var isLoading by mutableStateOf(true)
         private set
+    var isRefreshing by mutableStateOf(false)
+        private set
 
+    private var refreshInProgress = false
     private var allApps by mutableStateOf<List<AppInfo>>(emptyList())
 
     val scope: StateFlow<Set<String>> = ScopeManager.scope
@@ -43,14 +46,26 @@ class VoidViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     init {
-        refresh()
+        loadApps(initial = true)
     }
 
     fun refresh() {
+        loadApps(initial = false)
+    }
+
+    private fun loadApps(initial: Boolean) {
+        if (refreshInProgress) return
+        refreshInProgress = true
+
         viewModelScope.launch {
-            isLoading = true
-            allApps = repo.load(forceReload = true)
-            isLoading = false
+            if (initial) isLoading = true else isRefreshing = true
+            try {
+                allApps = repo.load(forceReload = true)
+            } finally {
+                isLoading = false
+                isRefreshing = false
+                refreshInProgress = false
+            }
         }
     }
 

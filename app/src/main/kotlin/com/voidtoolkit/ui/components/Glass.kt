@@ -60,6 +60,7 @@ fun LiquidGlass(
     onClickLabel: String? = null,
     role: Role = Role.Button,
     isInteractive: Boolean = onClick != null,
+    motionScale: Float = 1f,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -80,15 +81,15 @@ fun LiquidGlass(
                         val w = size.width
                         val h = size.height
                         val progress = highlight.pressProgress
-                        val scale = lerp(1f, 1f + 2f.dp.toPx() / h, progress)
+                        val scale = lerp(1f, 1f + 2f.dp.toPx() * motionScale / h, progress)
 
                         val maxOffset = size.minDimension
-                        val initialDerivative = 0.018f
+                        val initialDerivative = 0.018f * motionScale
                         val off = highlight.offset
                         translationX = maxOffset * kotlin.math.tanh(initialDerivative * off.x / maxOffset)
                         translationY = maxOffset * kotlin.math.tanh(initialDerivative * off.y / maxOffset)
 
-                        val maxDragScale = 2f.dp.toPx() / h
+                        val maxDragScale = 2f.dp.toPx() * motionScale / h
                         val angle = atan2(off.y, off.x)
                         scaleX = scale + maxDragScale * abs(cos(angle) * off.x / size.maxDimension) *
                             (w / h).fastCoerceAtMost(1f)

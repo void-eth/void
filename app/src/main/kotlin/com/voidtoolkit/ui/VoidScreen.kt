@@ -33,7 +33,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -75,6 +79,7 @@ import com.voidtoolkit.ui.components.SearchIcon
 import com.voidtoolkit.ui.components.bouncyClick
 import com.voidtoolkit.ui.theme.InterFontFamily
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VoidScreen(vm: VoidViewModel = viewModel()) {
     val backgroundBackdrop = rememberLayerBackdrop()
@@ -83,6 +88,8 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
     var menuOpen by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val listState = rememberLazyListState()
+    val pullState = rememberPullToRefreshState()
+    val refreshShape = remember { Capsule() }
 
     LaunchedEffect(vm.query, vm.filter, vm.sortOrder) {
         listState.scrollToItem(0)
@@ -123,45 +130,83 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                 VoidBackground()
             }
 
-            LazyColumn(
-                state = listState,
+            PullToRefreshBox(
+                isRefreshing = vm.isRefreshing,
+                onRefresh = vm::refresh,
+                state = pullState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = topInset + 8.dp,
-                    bottom = bottomInset + 92.dp,
-                ),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                item(key = "header") {
-                    AppListHeader(
-                        backdrop = backgroundBackdrop,
-                        userApps = vm.userAppCount,
-                        scopeCount = scope.size,
-                    )
-                }
-                items(vm.visibleApps, key = { it.packageName }) { info ->
-                    AppRow(
-                        info = info,
-                        inScope = scope.contains(info.packageName),
-                        backdrop = backgroundBackdrop,
-                        onClick = {
-                            focusManager.clearFocus()
-                            vm.onAppTapped(info)
-                        },
-                    )
-                }
-                if (!vm.isLoading && vm.visibleApps.isEmpty()) {
-                    item(key = "empty") {
-                        EmptyApps(
+                indicator = {
+                    PullToRefreshDefaults.IndicatorBox(
+                        state = pullState,
+                        isRefreshing = vm.isRefreshing,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = topInset + 4.dp),
+                        containerColor = Color.Transparent,
+                        elevation = 0.dp,
+                    ) {
+                        LiquidGlass(
                             backdrop = backgroundBackdrop,
-                            query = vm.query,
-                            actionLabel = if (vm.query.isNotBlank()) "Clear search" else "Show all apps",
-                            onAction = {
-                                if (vm.query.isNotBlank()) vm.onQuery("") else vm.updateFilter(AppFilter.ALL_APPS)
+                            shape = refreshShape,
+                            modifier = Modifier.fillMaxSize(),
+                            tint = Color(0x52070D14),
+                            blurRadius = 8.dp,
+                            refractionHeight = 8.dp,
+                            refractionAmount = 14.dp,
+                            isInteractive = false,
+                        ) {
+                            CircularProgressIndicator(
+                                progress = { pullState.distanceFraction.coerceIn(0f, 1f) },
+                                modifier = Modifier.size(20.dp),
+                                color = Color.White,
+                                strokeWidth = 2.dp,
+                                trackColor = Color(0x24FFFFFF),
+                            )
+                        }
+                    }
+                },
+            ) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = topInset + 8.dp,
+                        bottom = bottomInset + 92.dp,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    item(key = "header") {
+                        AppListHeader(
+                            backdrop = backgroundBackdrop,
+                            userApps = vm.userAppCount,
+                            scopeCount = scope.size,
+                        )
+                    }
+                    items(vm.visibleApps, key = { it.packageName }) { info ->
+                        AppRow(
+                            info = info,
+                            inScope = scope.contains(info.packageName),
+                            backdrop = backgroundBackdrop,
+                            onClick = {
+                                focusManager.clearFocus()
+                                vm.onAppTapped(info)
                             },
                         )
+                    }
+                    if (!vm.isLoading && vm.visibleApps.isEmpty()) {
+                        item(key = "empty") {
+                            EmptyApps(
+                                backdrop = backgroundBackdrop,
+                                query = vm.query,
+                                actionLabel = if (vm.query.isNotBlank()) "Clear search" else "Show all apps",
+                                onAction = {
+                                    if (vm.query.isNotBlank()) vm.onQuery("")
+                                    else vm.updateFilter(AppFilter.ALL_APPS)
+                                },
+                            )
+                        }
                     }
                 }
             }
