@@ -1,38 +1,44 @@
 package com.voidtoolkit.ui.components
 
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import kotlinx.coroutines.launch
+import androidx.compose.ui.semantics.Role
 
-// iOS-style press bounce: a quick scale-down on touch, then a springy overshoot
-// back to rest on release.
+/**
+ * A spring press that keeps Compose click and scroll handling intact.
+ * The previous pointer detector could compete with LazyColumn scrolling.
+ */
 @Composable
-fun Modifier.bouncyClick(onClick: () -> Unit): Modifier {
-    val scope = rememberCoroutineScope()
-    val scale = remember { Animatable(1f) }
-    val pressSpec = spring<Float>(dampingRatio = 0.55f, stiffness = 900f)
-    val releaseSpec = spring<Float>(dampingRatio = 0.34f, stiffness = 380f)
+fun Modifier.bouncyClick(
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    role: Role? = Role.Button,
+    pressedScale: Float = 0.965f,
+): Modifier {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && enabled) pressedScale else 1f,
+        animationSpec = spring(dampingRatio = 0.45f, stiffness = 520f),
+        label = "pressScale",
+    )
 
-    return this
-        .graphicsLayer {
-            scaleX = scale.value
-            scaleY = scale.value
-        }
-        .pointerInput(Unit) {
-            detectTapGestures(
-                onPress = {
-                    scope.launch { scale.animateTo(0.95f, pressSpec) }
-                    val released = tryAwaitRelease()
-                    scope.launch { scale.animateTo(1f, releaseSpec) }
-                    if (released) onClick()
-                },
-            )
-        }
+    return graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }.clickable(
+        interactionSource = interaction,
+        indication = null,
+        enabled = enabled,
+        role = role,
+        onClick = onClick,
+    )
 }

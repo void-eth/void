@@ -1,23 +1,21 @@
 package com.voidtoolkit.ui.components
 
 import android.graphics.drawable.Drawable
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,79 +23,101 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
+import com.kyant.backdrop.Backdrop
+import com.kyant.shapes.RoundedRectangle
 import com.voidtoolkit.data.AppInfo
 import com.voidtoolkit.ui.theme.VoidColors
-
-private val RowShape = RoundedCornerShape(22.dp)
 
 @Composable
 fun AppRow(
     info: AppInfo,
     inScope: Boolean,
+    backdrop: Backdrop,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val bg by animateColorAsState(
-        if (inScope) Color(0x1A34E0A1) else Color(0x0DFFFFFF),
-        label = "rowBg",
-    )
-    val border by animateColorAsState(
-        if (inScope) VoidColors.ScopeOn.copy(alpha = 0.45f) else Color(0x12FFFFFF),
-        label = "rowBorder",
-    )
+    val shape = remember { RoundedRectangle(24.dp) }
+    val tint = if (inScope) Color(0x2434E0A1) else Color(0x10FFFFFF)
 
-    Row(
-        modifier
+    LiquidGlass(
+        backdrop = backdrop,
+        shape = shape,
+        modifier = modifier
+            .semantics {
+                stateDescription = if (inScope) "In LSPosed scope" else "Not in LSPosed scope"
+            }
             .fillMaxWidth()
-            .height(72.dp)
-            .bouncyClick(onClick)
-            .clip(RowShape)
-            .background(bg)
-            .border(1.dp, border, RowShape)
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+            .heightIn(min = 76.dp),
+        tint = tint,
+        blurRadius = 3.dp,
+        refractionHeight = 14.dp,
+        refractionAmount = 28.dp,
+        onClick = onClick,
+        onClickLabel = if (inScope) "Remove from LSPosed scope" else "Request LSPosed scope",
     ) {
-        AppIcon(info.icon, Modifier.size(48.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = info.label,
-                color = Color(0xFFF4F5FA),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = info.packageName,
-                color = Color(0xFF8A90A6),
-                fontSize = 12.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        Row(
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            AppIcon(info.icon, Modifier.size(48.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = info.label,
+                    color = Color(0xFFF7F8FC),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = info.packageName,
+                    color = Color(0xFFC1C5D2),
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            ScopeBadge(inScope)
         }
-        ScopeBadge(inScope)
     }
 }
 
 @Composable
 private fun ScopeBadge(inScope: Boolean) {
-    Box(
+    Row(
         Modifier
+            .heightIn(min = 32.dp)
             .clip(CircleShape)
             .background(if (inScope) VoidColors.ScopeOn else Color(0x1FFFFFFF))
-            .size(30.dp),
-        contentAlignment = Alignment.Center,
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         if (inScope) {
-            CheckIcon(Modifier.size(16.dp), Color(0xFF06130D))
+            CheckIcon(Modifier.size(13.dp), Color(0xFF06130D))
+            Text(
+                text = "Scoped",
+                color = Color(0xFF06130D),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+            )
         } else {
-            Text("+", color = Color(0xFFB8BECF), fontSize = 19.sp)
+            Text(
+                text = "Add",
+                color = Color(0xFFCBD0DE),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
     }
 }
@@ -108,12 +128,20 @@ fun AppIcon(drawable: Drawable?, modifier: Modifier = Modifier) {
         runCatching { drawable?.toBitmap(96, 96)?.asImageBitmap() }.getOrNull()
     }
     if (bitmap != null) {
-        Image(bitmap = bitmap, contentDescription = null, modifier = modifier.clip(RoundedCornerShape(13.dp)))
+        Image(
+            bitmap = bitmap,
+            contentDescription = null,
+            modifier = modifier.clip(RoundedCornerShape(13.dp)),
+        )
     } else {
         Box(
             modifier
                 .clip(RoundedCornerShape(13.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF2A2F55), Color(0xFF14182E))))
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFF2A2F55), Color(0xFF14182E)),
+                    ),
+                ),
         )
     }
 }

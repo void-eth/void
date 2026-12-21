@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceAtMost
@@ -55,6 +56,7 @@ fun LiquidGlass(
     refractionHeight: Dp = 12.dp,
     refractionAmount: Dp = 24.dp,
     onClick: (() -> Unit)? = null,
+    onClickLabel: String? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -93,7 +95,13 @@ fun LiquidGlass(
             )
             .then(
                 if (onClick != null) {
-                    Modifier.clickable(interactionSource = null, indication = null, onClick = onClick)
+                    Modifier.clickable(
+                        interactionSource = null,
+                        indication = null,
+                        role = Role.Button,
+                        onClickLabel = onClickLabel,
+                        onClick = onClick,
+                    )
                 } else {
                     Modifier
                 },

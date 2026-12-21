@@ -1,5 +1,6 @@
 package com.voidtoolkit.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -7,8 +8,10 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -21,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicTextField
@@ -34,10 +38,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -46,30 +55,57 @@ import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.shapes.Capsule
+import com.voidtoolkit.data.AppFilter
+import com.voidtoolkit.data.SortOrder
 import com.voidtoolkit.ui.components.AppRow
+import com.voidtoolkit.ui.components.CloseIcon
 import com.voidtoolkit.ui.components.LiquidGlass
 import com.voidtoolkit.ui.components.MenuIcon
 import com.voidtoolkit.ui.components.MenuSheet
 import com.voidtoolkit.ui.components.SearchIcon
+import com.voidtoolkit.ui.components.bouncyClick
 
 @Composable
 fun VoidScreen(vm: VoidViewModel = viewModel()) {
-    val backdrop = rememberLayerBackdrop()
+    val backgroundBackdrop = rememberLayerBackdrop()
+    val contentBackdrop = rememberLayerBackdrop()
     val scope by vm.scope.collectAsState()
     var menuOpen by remember { mutableStateOf(false) }
 
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val filterLabel = when (vm.filter) {
+        AppFilter.USER_APPS -> "User apps"
+        AppFilter.SYSTEM_APPS -> "System apps"
+        AppFilter.ALL_APPS -> "All apps"
+    }
+    val sortLabel = when (vm.sortOrder) {
+        SortOrder.INSTALL_DESC -> "recently installed"
+        SortOrder.INSTALL_ASC -> "oldest installed"
+        SortOrder.NAME -> "name"
+    }
+    val searchHint = "Search ${filterLabel.lowercase()}"
+    val controlsDescription = "Open app controls. Showing $filterLabel, sorted by $sortLabel"
+
+    BackHandler(enabled = menuOpen) { menuOpen = false }
 
     Box(Modifier.fillMaxSize()) {
 
-        // AMOLED wallpaper + the app list are the backdrop the glass refracts.
+        // Two captures prevent glass surfaces from sampling themselves.
+        // Rows sample the AMOLED background. Chrome samples background + rows.
         Box(
             Modifier
                 .fillMaxSize()
-                .layerBackdrop(backdrop)
+                .layerBackdrop(contentBackdrop)
+                .then(if (menuOpen) Modifier.clearAndSetSemantics { } else Modifier),
         ) {
-            VoidBackground()
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .layerBackdrop(backgroundBackdrop),
+            ) {
+                VoidBackground()
+            }
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -85,8 +121,20 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                     AppRow(
                         info = info,
                         inScope = scope.contains(info.packageName),
+                        backdrop = backgroundBackdrop,
                         onClick = { vm.onAppTapped(info) },
                     )
+                }
+                if (!vm.isLoading && vm.visibleApps.isEmpty()) {
+                    item(key = "empty") {
+                        EmptyApps(
+                            query = vm.query,
+                            actionLabel = if (vm.query.isNotBlank()) "Clear search" else "Show all apps",
+                            onAction = {
+                                if (vm.query.isNotBlank()) vm.onQuery("") else vm.updateFilter(AppFilter.ALL_APPS)
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -95,17 +143,25 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
             query = vm.query,
             onQuery = vm::onQuery,
             onMenu = { menuOpen = true },
-            backdrop = backdrop,
-            modifier = Modifier.align(Alignment.TopCenter),
+            searchHint = searchHint,
+            controlsDescription = controlsDescription,
+            controlsActive = vm.filter != AppFilter.USER_APPS || vm.sortOrder != SortOrder.INSTALL_DESC,
+            backdrop = contentBackdrop,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .then(if (menuOpen) Modifier.clearAndSetSemantics { } else Modifier),
         )
 
         MenuSheet(
             visible = menuOpen,
-            backdrop = backdrop,
+            backdrop = contentBackdrop,
             filter = vm.filter,
             sort = vm.sortOrder,
-            onFilter = { vm.updateFilter(it); menuOpen = false },
-            onSort = { vm.updateSort(it); menuOpen = false },
+            visibleApps = vm.visibleApps.size,
+            shownLabel = filterLabel,
+            scopeCount = scope.size,
+            onFilter = vm::updateFilter,
+            onSort = vm::updateSort,
             onDismiss = { menuOpen = false },
         )
 
@@ -123,6 +179,9 @@ private fun SearchChrome(
     query: String,
     onQuery: (String) -> Unit,
     onMenu: () -> Unit,
+    searchHint: String,
+    controlsDescription: String,
+    controlsActive: Boolean,
     backdrop: Backdrop,
     modifier: Modifier = Modifier,
 ) {
@@ -138,11 +197,26 @@ private fun SearchChrome(
         LiquidGlass(
             backdrop = backdrop,
             shape = capsule,
-            modifier = Modifier.size(56.dp),
+            modifier = Modifier
+                .size(56.dp)
+                .semantics {
+                    contentDescription = controlsDescription
+                },
             tint = Color(0x14FFFFFF),
             onClick = onMenu,
+            onClickLabel = "Open app controls",
         ) {
             MenuIcon(Modifier.align(Alignment.Center).size(20.dp), Color.White)
+            if (controlsActive) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 10.dp, end = 10.dp)
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF7C8CFF)),
+                )
+            }
         }
 
         LiquidGlass(
@@ -161,7 +235,7 @@ private fun SearchChrome(
             ) {
                 Box(Modifier.weight(1f)) {
                     if (query.isEmpty()) {
-                        Text("Search apps", color = Color(0xB3FFFFFF), fontSize = 16.sp)
+                        Text(searchHint, color = Color(0xD1FFFFFF), fontSize = 16.sp)
                     }
                     BasicTextField(
                         value = query,
@@ -169,11 +243,68 @@ private fun SearchChrome(
                         singleLine = true,
                         textStyle = TextStyle(color = Color.White, fontSize = 16.sp),
                         cursorBrush = SolidColor(Color.White),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { stateDescription = searchHint },
                     )
                 }
-                SearchIcon(Modifier.size(20.dp), Color(0xB3FFFFFF))
+                if (query.isEmpty()) {
+                    SearchIcon(Modifier.size(20.dp), Color(0xB3FFFFFF))
+                } else {
+                    Box(
+                        Modifier
+                            .size(48.dp)
+                            .semantics { contentDescription = "Clear search" }
+                            .bouncyClick({ onQuery("") }, pressedScale = 0.88f),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CloseIcon(Modifier.size(15.dp), Color(0xD9FFFFFF))
+                    }
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun EmptyApps(
+    query: String,
+    actionLabel: String,
+    onAction: () -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .height(220.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = if (query.isBlank()) "No apps in this view" else "No apps found",
+            color = Color(0xFFE8EAF1),
+            fontSize = 17.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+        )
+        Text(
+            text = if (query.isBlank()) "This filter has no matching apps" else "Try a different name or package",
+            color = Color(0xFFA7ACBC),
+            fontSize = 13.sp,
+            modifier = Modifier.padding(top = 5.dp),
+        )
+        Box(
+            Modifier
+                .padding(top = 14.dp)
+                .bouncyClick(onAction, pressedScale = 0.94f)
+                .clip(CircleShape)
+                .background(Color(0x1FFFFFFF))
+                .padding(horizontal = 18.dp, vertical = 11.dp),
+        ) {
+            Text(
+                text = actionLabel,
+                color = Color.White,
+                fontSize = 13.sp,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            )
         }
     }
 }
