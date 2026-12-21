@@ -73,4 +73,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kyant.backdrop)
     implementation(libs.kyant.shapes)
+
+    // Modern Xposed API (provided by the LSPosed framework at runtime).
+    compileOnly(libs.libxposed.api)
+    compileOnly(libs.libxposed.annotation)
 }

@@ -74,8 +74,8 @@ fun MenuSheet(
                 .liquidGlass(
                     backdrop = backdrop,
                     shape = RoundedCornerShape(topEnd = 34.dp, bottomEnd = 34.dp),
-                    tint = Color(0x1AFFFFFF),
-                    blurRadius = 10.dp,
+                    tint = Color(0x40101018),
+                    blurRadius = 20.dp,
                 )
         ) {
             Column(
