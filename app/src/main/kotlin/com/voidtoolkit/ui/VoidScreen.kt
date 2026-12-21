@@ -321,7 +321,7 @@ private fun SearchResultsLayout(
             Modifier
                 .fillMaxWidth()
                 .weight(1f),
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.BottomCenter,
         ) {
             if (apps.isEmpty()) {
                 EmptyApps(
@@ -332,8 +332,10 @@ private fun SearchResultsLayout(
                 )
             } else {
                 Column(
-                    Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     apps.forEach { info ->
                         AppRow(
