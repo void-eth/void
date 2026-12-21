@@ -63,6 +63,7 @@ fun LiquidGlass(
 ) {
     val scope = rememberCoroutineScope()
     val highlight = remember(scope) { InteractiveHighlight(scope) }
+    val interactive = onClick != null
 
     Box(
         modifier
@@ -74,24 +75,28 @@ fun LiquidGlass(
                     if (blurRadius > 0.dp) blur(blurRadius.toPx())
                     lens(refractionHeight.toPx(), refractionAmount.toPx())
                 },
-                layerBlock = {
-                    val w = size.width
-                    val h = size.height
-                    val progress = highlight.pressProgress
-                    val scale = lerp(1f, 1f + 5f.dp.toPx() / h, progress)
+                layerBlock = if (interactive) {
+                    {
+                        val w = size.width
+                        val h = size.height
+                        val progress = highlight.pressProgress
+                        val scale = lerp(1f, 1f + 2f.dp.toPx() / h, progress)
 
-                    val maxOffset = size.minDimension
-                    val initialDerivative = 0.06f
-                    val off = highlight.offset
-                    translationX = maxOffset * kotlin.math.tanh(initialDerivative * off.x / maxOffset)
-                    translationY = maxOffset * kotlin.math.tanh(initialDerivative * off.y / maxOffset)
+                        val maxOffset = size.minDimension
+                        val initialDerivative = 0.018f
+                        val off = highlight.offset
+                        translationX = maxOffset * kotlin.math.tanh(initialDerivative * off.x / maxOffset)
+                        translationY = maxOffset * kotlin.math.tanh(initialDerivative * off.y / maxOffset)
 
-                    val maxDragScale = 5f.dp.toPx() / h
-                    val angle = atan2(off.y, off.x)
-                    scaleX = scale + maxDragScale * abs(cos(angle) * off.x / size.maxDimension) *
-                        (w / h).fastCoerceAtMost(1f)
-                    scaleY = scale + maxDragScale * abs(sin(angle) * off.y / size.maxDimension) *
-                        (h / w).fastCoerceAtMost(1f)
+                        val maxDragScale = 2f.dp.toPx() / h
+                        val angle = atan2(off.y, off.x)
+                        scaleX = scale + maxDragScale * abs(cos(angle) * off.x / size.maxDimension) *
+                            (w / h).fastCoerceAtMost(1f)
+                        scaleY = scale + maxDragScale * abs(sin(angle) * off.y / size.maxDimension) *
+                            (h / w).fastCoerceAtMost(1f)
+                    }
+                } else {
+                    null
                 },
                 onDrawSurface = { if (tint.isSpecified) drawRect(tint) },
             )
@@ -108,8 +113,15 @@ fun LiquidGlass(
                     Modifier
                 },
             )
-            .then(highlight.modifier)
-            .then(highlight.gestureModifier),
+            .then(
+                if (interactive) {
+                    Modifier
+                        .then(highlight.modifier)
+                        .then(highlight.gestureModifier)
+                } else {
+                    Modifier
+                },
+            ),
         contentAlignment = Alignment.Center,
         content = content,
     )

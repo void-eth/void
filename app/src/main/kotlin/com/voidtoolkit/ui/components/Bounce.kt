@@ -21,13 +21,13 @@ fun Modifier.bouncyClick(
     onClick: () -> Unit,
     enabled: Boolean = true,
     role: Role? = Role.Button,
-    pressedScale: Float = 0.965f,
+    pressedScale: Float = 0.985f,
 ): Modifier {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed && enabled) pressedScale else 1f,
-        animationSpec = spring(dampingRatio = 0.45f, stiffness = 520f),
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 500f),
         label = "pressScale",
     )
 

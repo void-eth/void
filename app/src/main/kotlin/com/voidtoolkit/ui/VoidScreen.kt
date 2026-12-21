@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -72,7 +73,6 @@ import com.voidtoolkit.ui.components.MenuIcon
 import com.voidtoolkit.ui.components.MenuSheet
 import com.voidtoolkit.ui.components.SearchIcon
 import com.voidtoolkit.ui.components.bouncyClick
-import com.voidtoolkit.ui.components.liquidGlass
 import com.voidtoolkit.ui.theme.InterFontFamily
 
 @Composable
@@ -155,6 +155,7 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                 if (!vm.isLoading && vm.visibleApps.isEmpty()) {
                     item(key = "empty") {
                         EmptyApps(
+                            backdrop = backgroundBackdrop,
                             query = vm.query,
                             actionLabel = if (vm.query.isNotBlank()) "Clear search" else "Show all apps",
                             onAction = {
@@ -279,7 +280,7 @@ private fun SearchChrome(
                         Modifier
                             .size(44.dp)
                             .semantics { contentDescription = "Clear search" }
-                            .bouncyClick({ onQuery("") }, pressedScale = 0.88f),
+                            .bouncyClick({ onQuery("") }, pressedScale = 0.97f),
                         contentAlignment = Alignment.Center,
                     ) {
                         CloseIcon(Modifier.size(15.dp), Color(0xD9FFFFFF))
@@ -363,44 +364,50 @@ private fun HomeStatCard(
     value: Int,
     label: String,
 ) {
-    Column(
-        Modifier
+    LiquidGlass(
+        backdrop = backdrop,
+        shape = shape,
+        modifier = Modifier
             .width(118.dp)
-            .height(88.dp)
-            .liquidGlass(
-                backdrop = backdrop,
-                shape = shape,
-                tint = Color(0x18FFFFFF),
-                blurRadius = 4.dp,
-                refractionHeight = 10.dp,
-                refractionAmount = 18.dp,
-            )
-            .padding(horizontal = 15.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.Center,
+            .height(88.dp),
+        tint = Color(0x12FFFFFF),
+        blurRadius = 6.dp,
+        refractionHeight = 14.dp,
+        refractionAmount = 26.dp,
     ) {
-        Text(
-            text = value.toString(),
-            color = Color.White,
-            fontSize = 27.sp,
-            lineHeight = 30.sp,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-        )
-        Text(
-            text = label,
-            color = Color(0xFFD2D5DF),
-            fontSize = 13.sp,
-            lineHeight = 17.sp,
-            maxLines = 1,
-        )
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = 15.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = value.toString(),
+                color = Color.White,
+                fontSize = 27.sp,
+                lineHeight = 30.sp,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            )
+            Text(
+                text = label,
+                color = Color(0xFFD2D5DF),
+                fontSize = 13.sp,
+                lineHeight = 17.sp,
+                maxLines = 1,
+            )
+        }
     }
 }
 
 @Composable
 private fun EmptyApps(
+    backdrop: Backdrop,
     query: String,
     actionLabel: String,
     onAction: () -> Unit,
 ) {
+    val actionShape = remember { Capsule() }
+
     Column(
         Modifier
             .fillMaxWidth()
@@ -420,19 +427,26 @@ private fun EmptyApps(
             fontSize = 13.sp,
             modifier = Modifier.padding(top = 5.dp),
         )
-        Box(
-            Modifier
+        LiquidGlass(
+            backdrop = backdrop,
+            shape = actionShape,
+            modifier = Modifier
                 .padding(top = 14.dp)
-                .bouncyClick(onAction, pressedScale = 0.94f)
-                .clip(CircleShape)
-                .background(Color(0x1FFFFFFF))
-                .padding(horizontal = 18.dp, vertical = 11.dp),
+                .widthIn(min = 124.dp)
+                .height(44.dp),
+            tint = Color(0x18FFFFFF),
+            blurRadius = 6.dp,
+            refractionHeight = 10.dp,
+            refractionAmount = 18.dp,
+            onClick = onAction,
+            onClickLabel = actionLabel,
         ) {
             Text(
                 text = actionLabel,
                 color = Color.White,
                 fontSize = 13.sp,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 18.dp),
             )
         }
     }
