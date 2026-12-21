@@ -1,6 +1,8 @@
 package com.voidtoolkit.ui
 
 import android.app.Application
+import android.os.SystemClock
+import android.util.Log
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,8 +15,11 @@ import com.voidtoolkit.data.AppRepository
 import com.voidtoolkit.data.SortOrder
 import com.voidtoolkit.data.VoidPrefs
 import com.voidtoolkit.scope.ScopeManager
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class VoidViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -58,13 +63,22 @@ class VoidViewModel(app: Application) : AndroidViewModel(app) {
         refreshInProgress = true
 
         viewModelScope.launch {
+            val startedAt = SystemClock.elapsedRealtime()
             if (initial) isLoading = true else isRefreshing = true
             try {
                 allApps = repo.load(forceReload = true)
+            } catch (error: Exception) {
+                Log.e(TAG, "Failed to load installed apps", error)
             } finally {
-                isLoading = false
-                isRefreshing = false
-                refreshInProgress = false
+                withContext(NonCancellable) {
+                    if (!initial) {
+                        val elapsed = SystemClock.elapsedRealtime() - startedAt
+                        delay((MIN_REFRESH_VISIBLE_MS - elapsed).coerceAtLeast(0L))
+                    }
+                    isLoading = false
+                    isRefreshing = false
+                    refreshInProgress = false
+                }
             }
         }
     }
@@ -85,5 +99,10 @@ class VoidViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onAppTapped(info: AppInfo) {
         ScopeManager.onAppTapped(info.packageName, info.label)
+    }
+
+    private companion object {
+        const val TAG = "VoidViewModel"
+        const val MIN_REFRESH_VISIBLE_MS = 650L
     }
 }

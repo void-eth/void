@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Build
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -71,6 +72,16 @@ object ScopeManager {
     }
 
     private fun requestScope(pkg: String, label: String) {
+        val notifications = NotificationManagerCompat.from(appContext)
+        if (!notifications.areNotificationsEnabled()) {
+            Toast.makeText(
+                appContext,
+                "Enable Void notifications to approve scope requests.",
+                Toast.LENGTH_LONG,
+            ).show()
+            return
+        }
+
         val approve = PendingIntent.getBroadcast(
             appContext,
             pkg.hashCode(),
@@ -102,13 +113,21 @@ object ScopeManager {
             .build()
 
         runCatching {
-            NotificationManagerCompat.from(appContext).notify(pkg.hashCode(), notification)
+            notifications.notify(pkg.hashCode(), notification)
+        }.onFailure {
+            Toast.makeText(
+                appContext,
+                "Could not show the scope request.",
+                Toast.LENGTH_LONG,
+            ).show()
         }
     }
 
     private fun cancelRequest(pkg: String) {
-        runCatching {
+        try {
             NotificationManagerCompat.from(appContext).cancel(pkg.hashCode())
+        } catch (_: RuntimeException) {
+            // Cancellation failure does not change scope state.
         }
     }
 

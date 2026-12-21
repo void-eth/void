@@ -32,6 +32,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
@@ -45,6 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -78,6 +83,8 @@ import com.voidtoolkit.ui.components.MenuSheet
 import com.voidtoolkit.ui.components.SearchIcon
 import com.voidtoolkit.ui.components.bouncyClick
 import com.voidtoolkit.ui.theme.InterFontFamily
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,6 +97,13 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
     val listState = rememberLazyListState()
     val pullState = rememberPullToRefreshState()
     val refreshShape = remember { Capsule() }
+    val searchState = rememberTextFieldState(initialText = vm.query)
+
+    LaunchedEffect(searchState, vm) {
+        snapshotFlow { searchState.text.toString() }
+            .distinctUntilChanged()
+            .collectLatest { vm.onQuery(it) }
+    }
 
     LaunchedEffect(vm.query, vm.filter, vm.sortOrder) {
         listState.scrollToItem(0)
@@ -155,13 +169,22 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                             refractionAmount = 14.dp,
                             isInteractive = false,
                         ) {
-                            CircularProgressIndicator(
-                                progress = { pullState.distanceFraction.coerceIn(0f, 1f) },
-                                modifier = Modifier.size(20.dp),
-                                color = Color.White,
-                                strokeWidth = 2.dp,
-                                trackColor = Color(0x24FFFFFF),
-                            )
+                            if (vm.isRefreshing) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    color = Color.White,
+                                    strokeWidth = 2.dp,
+                                    trackColor = Color(0x24FFFFFF),
+                                )
+                            } else {
+                                CircularProgressIndicator(
+                                    progress = { pullState.distanceFraction.coerceIn(0f, 1f) },
+                                    modifier = Modifier.size(20.dp),
+                                    color = Color.White,
+                                    strokeWidth = 2.dp,
+                                    trackColor = Color(0x24FFFFFF),
+                                )
+                            }
                         }
                     }
                 },
@@ -202,8 +225,11 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                                 query = vm.query,
                                 actionLabel = if (vm.query.isNotBlank()) "Clear search" else "Show all apps",
                                 onAction = {
-                                    if (vm.query.isNotBlank()) vm.onQuery("")
-                                    else vm.updateFilter(AppFilter.ALL_APPS)
+                                    if (vm.query.isNotBlank()) {
+                                        searchState.setTextAndPlaceCursorAtEnd("")
+                                    } else {
+                                        vm.updateFilter(AppFilter.ALL_APPS)
+                                    }
                                 },
                             )
                         }
@@ -213,8 +239,7 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
         }
 
         SearchChrome(
-            query = vm.query,
-            onQuery = vm::onQuery,
+            searchState = searchState,
             onMenu = {
                 focusManager.clearFocus()
                 menuOpen = true
@@ -249,8 +274,7 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
 
 @Composable
 private fun SearchChrome(
-    query: String,
-    onQuery: (String) -> Unit,
+    searchState: TextFieldState,
     onMenu: () -> Unit,
     searchHint: String,
     controlsDescription: String,
@@ -260,6 +284,7 @@ private fun SearchChrome(
 ) {
     val capsule = remember { Capsule() }
     val searchFocus = remember { FocusRequester() }
+
     Row(
         modifier
             .fillMaxWidth()
@@ -279,8 +304,7 @@ private fun SearchChrome(
             blurRadius = 18.dp,
             refractionHeight = 9.dp,
             refractionAmount = 14.dp,
-            onClick = { searchFocus.requestFocus() },
-            onClickLabel = "Focus search",
+            isInteractive = true,
         ) {
             Row(
                 Modifier
@@ -288,13 +312,23 @@ private fun SearchChrome(
                     .padding(start = 18.dp, end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SearchIcon(Modifier.size(19.dp), Color(0xC7FFFFFF))
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .bouncyClick(
+                            onClick = { searchFocus.requestFocus() },
+                            pressedScale = 0.98f,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    SearchIcon(Modifier.size(19.dp), Color(0xC7FFFFFF))
+                }
                 Box(
                     Modifier
                         .weight(1f)
                         .padding(start = 12.dp),
                 ) {
-                    if (query.isEmpty()) {
+                    if (searchState.text.isEmpty()) {
                         Text(
                             text = searchHint,
                             color = Color(0xD1FFFFFF),
@@ -304,9 +338,8 @@ private fun SearchChrome(
                         )
                     }
                     BasicTextField(
-                        value = query,
-                        onValueChange = onQuery,
-                        singleLine = true,
+                        state = searchState,
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         textStyle = TextStyle(
                             color = Color.White,
                             fontSize = 16.sp,
@@ -320,12 +353,15 @@ private fun SearchChrome(
                             .semantics { contentDescription = searchHint },
                     )
                 }
-                if (query.isNotEmpty()) {
+                if (searchState.text.isNotEmpty()) {
                     Box(
                         Modifier
                             .size(44.dp)
                             .semantics { contentDescription = "Clear search" }
-                            .bouncyClick({ onQuery("") }, pressedScale = 0.97f),
+                            .bouncyClick(
+                                onClick = { searchState.setTextAndPlaceCursorAtEnd("") },
+                                pressedScale = 0.97f,
+                            ),
                         contentAlignment = Alignment.Center,
                     ) {
                         CloseIcon(Modifier.size(15.dp), Color(0xD9FFFFFF))

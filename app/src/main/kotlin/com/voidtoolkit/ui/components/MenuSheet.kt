@@ -82,7 +82,13 @@ fun MenuSheet(
     val closeFocus = remember { FocusRequester() }
 
     LaunchedEffect(visible) {
-        if (visible) closeFocus.requestFocus()
+        if (visible) {
+            try {
+                closeFocus.requestFocus()
+            } catch (_: IllegalStateException) {
+                // The menu may leave composition before focus attaches.
+            }
+        }
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -124,8 +130,8 @@ fun MenuSheet(
         ) {
             Column(
                 Modifier
-                    .fillMaxWidth()
                     .widthIn(max = 370.dp)
+                    .fillMaxWidth()
                     .padding(
                         start = 18.dp,
                         end = 18.dp,
@@ -229,7 +235,7 @@ fun MenuSheet(
 
                         MenuDivider()
                         Text(
-                            text = "Tap an app to add or remove its LSPosed scope.",
+                            text = "Use a switch to add or remove an app's LSPosed scope.",
                             color = Color(0xFFB9BDCA),
                             fontSize = 12.sp,
                             lineHeight = 17.sp,
