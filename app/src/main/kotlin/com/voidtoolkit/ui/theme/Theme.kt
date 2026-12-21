@@ -1,12 +1,18 @@
 package com.voidtoolkit.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.voidtoolkit.R
 
 // AMOLED black with cool accents
 object VoidColors {
@@ -21,6 +27,54 @@ object VoidColors {
     val ScopeOn = Color(0xFF5CE2A6)
 }
 
+@OptIn(ExperimentalTextApi::class)
+val InterFontFamily = FontFamily(
+    Font(
+        resId = R.font.inter_variable,
+        weight = FontWeight.Normal,
+        variationSettings = FontVariation.Settings(FontVariation.weight(400)),
+    ),
+    Font(
+        resId = R.font.inter_variable,
+        weight = FontWeight.Medium,
+        variationSettings = FontVariation.Settings(FontVariation.weight(500)),
+    ),
+    Font(
+        resId = R.font.inter_variable,
+        weight = FontWeight.SemiBold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(600)),
+    ),
+    Font(
+        resId = R.font.inter_variable,
+        weight = FontWeight.Bold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(700)),
+    ),
+)
+
+private fun TextStyle.withInter(): TextStyle = copy(
+    fontFamily = InterFontFamily,
+    letterSpacing = 0.sp,
+)
+
+private val baseTypography = Typography()
+private val VoidTypography = Typography(
+    displayLarge = baseTypography.displayLarge.withInter(),
+    displayMedium = baseTypography.displayMedium.withInter(),
+    displaySmall = baseTypography.displaySmall.withInter(),
+    headlineLarge = baseTypography.headlineLarge.withInter(),
+    headlineMedium = baseTypography.headlineMedium.withInter(),
+    headlineSmall = baseTypography.headlineSmall.withInter(),
+    titleLarge = baseTypography.titleLarge.withInter(),
+    titleMedium = baseTypography.titleMedium.withInter(),
+    titleSmall = baseTypography.titleSmall.withInter(),
+    bodyLarge = baseTypography.bodyLarge.withInter(),
+    bodyMedium = baseTypography.bodyMedium.withInter(),
+    bodySmall = baseTypography.bodySmall.withInter(),
+    labelLarge = baseTypography.labelLarge.withInter(),
+    labelMedium = baseTypography.labelMedium.withInter(),
+    labelSmall = baseTypography.labelSmall.withInter(),
+)
+
 private val DarkScheme = darkColorScheme(
     primary = VoidColors.Accent,
     onPrimary = Color(0xFF0B0B0F),
@@ -30,18 +84,11 @@ private val DarkScheme = darkColorScheme(
     onSurface = VoidColors.OnSurface,
 )
 
-private val LightScheme = lightColorScheme(
-    primary = VoidColors.Accent,
-)
-
 @Composable
-fun VoidTheme(
-    useDark: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit,
-) {
+fun VoidTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = if (useDark) DarkScheme else DarkScheme, // Void is always dark for now.
-        typography = Typography(),
+        colorScheme = DarkScheme,
+        typography = VoidTypography,
         content = content,
     )
 }

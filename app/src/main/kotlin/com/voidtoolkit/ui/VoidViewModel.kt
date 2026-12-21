@@ -34,6 +34,10 @@ class VoidViewModel(app: Application) : AndroidViewModel(app) {
 
     val scope: StateFlow<Set<String>> = ScopeManager.scope
 
+    val userAppCount: Int by derivedStateOf {
+        allApps.count { !it.isSystem }
+    }
+
     val visibleApps: List<AppInfo> by derivedStateOf {
         AppRepository.apply(allApps, filter, sortOrder, query)
     }

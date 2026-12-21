@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -48,6 +49,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -60,6 +62,7 @@ import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.shapes.Capsule
+import com.kyant.shapes.RoundedRectangle
 import com.voidtoolkit.data.AppFilter
 import com.voidtoolkit.data.SortOrder
 import com.voidtoolkit.ui.components.AppRow
@@ -69,6 +72,8 @@ import com.voidtoolkit.ui.components.MenuIcon
 import com.voidtoolkit.ui.components.MenuSheet
 import com.voidtoolkit.ui.components.SearchIcon
 import com.voidtoolkit.ui.components.bouncyClick
+import com.voidtoolkit.ui.components.liquidGlass
+import com.voidtoolkit.ui.theme.InterFontFamily
 
 @Composable
 fun VoidScreen(vm: VoidViewModel = viewModel()) {
@@ -131,8 +136,8 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
             ) {
                 item(key = "header") {
                     AppListHeader(
-                        filterLabel = filterLabel,
-                        visibleApps = vm.visibleApps.size,
+                        backdrop = backgroundBackdrop,
+                        userApps = vm.userAppCount,
                         scopeCount = scope.size,
                     )
                 }
@@ -182,9 +187,6 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
             backdrop = contentBackdrop,
             filter = vm.filter,
             sort = vm.sortOrder,
-            visibleApps = vm.visibleApps.size,
-            shownLabel = filterLabel,
-            scopeCount = scope.size,
             onFilter = vm::updateFilter,
             onSort = vm::updateSort,
             onDismiss = { menuOpen = false },
@@ -259,7 +261,12 @@ private fun SearchChrome(
                         value = query,
                         onValueChange = onQuery,
                         singleLine = true,
-                        textStyle = TextStyle(color = Color.White, fontSize = 16.sp),
+                        textStyle = TextStyle(
+                            color = Color.White,
+                            fontSize = 16.sp,
+                            fontFamily = InterFontFamily,
+                            letterSpacing = 0.sp,
+                        ),
                         cursorBrush = SolidColor(Color.White),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -311,14 +318,16 @@ private fun SearchChrome(
 
 @Composable
 private fun AppListHeader(
-    filterLabel: String,
-    visibleApps: Int,
+    backdrop: Backdrop,
+    userApps: Int,
     scopeCount: Int,
 ) {
+    val cardShape = remember { RoundedRectangle(18.dp) }
+
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(start = 4.dp, top = 12.dp, bottom = 10.dp),
+            .padding(start = 4.dp, top = 12.dp, bottom = 12.dp),
     ) {
         Text(
             text = "Apps",
@@ -327,12 +336,61 @@ private fun AppListHeader(
             lineHeight = 40.sp,
             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
         )
+        Row(
+            modifier = Modifier.padding(top = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            HomeStatCard(
+                backdrop = backdrop,
+                shape = cardShape,
+                value = userApps,
+                label = "User apps",
+            )
+            HomeStatCard(
+                backdrop = backdrop,
+                shape = cardShape,
+                value = scopeCount,
+                label = "Scoped",
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeStatCard(
+    backdrop: Backdrop,
+    shape: Shape,
+    value: Int,
+    label: String,
+) {
+    Column(
+        Modifier
+            .width(118.dp)
+            .height(88.dp)
+            .liquidGlass(
+                backdrop = backdrop,
+                shape = shape,
+                tint = Color(0x18FFFFFF),
+                blurRadius = 4.dp,
+                refractionHeight = 10.dp,
+                refractionAmount = 18.dp,
+            )
+            .padding(horizontal = 15.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
         Text(
-            text = "$visibleApps $filterLabel | $scopeCount scoped",
-            color = Color(0xFFABB0BF),
+            text = value.toString(),
+            color = Color.White,
+            fontSize = 27.sp,
+            lineHeight = 30.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+        )
+        Text(
+            text = label,
+            color = Color(0xFFD2D5DF),
             fontSize = 13.sp,
-            lineHeight = 18.sp,
-            modifier = Modifier.padding(top = 2.dp),
+            lineHeight = 17.sp,
+            maxLines = 1,
         )
     }
 }

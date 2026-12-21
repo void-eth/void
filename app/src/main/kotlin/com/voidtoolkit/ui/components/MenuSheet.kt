@@ -62,7 +62,6 @@ import com.kyant.shapes.Capsule
 import com.kyant.shapes.RoundedRectangle
 import com.voidtoolkit.data.AppFilter
 import com.voidtoolkit.data.SortOrder
-import com.voidtoolkit.ui.theme.VoidColors
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -75,9 +74,6 @@ fun MenuSheet(
     backdrop: Backdrop,
     filter: AppFilter,
     sort: SortOrder,
-    visibleApps: Int,
-    shownLabel: String,
-    scopeCount: Int,
     onFilter: (AppFilter) -> Unit,
     onSort: (SortOrder) -> Unit,
     onDismiss: () -> Unit,
@@ -174,16 +170,15 @@ fun MenuSheet(
                             .verticalScroll(rememberScrollState())
                             .padding(8.dp),
                     ) {
-                        MenuHeader(
-                            shownLabel = shownLabel,
-                            visibleApps = visibleApps,
-                            scopeCount = scopeCount,
-                        )
+                        MenuHeader()
 
                         MenuDivider()
                         MenuSectionLabel("Show apps")
 
-                        Column(Modifier.selectableGroup()) {
+                        Column(
+                            modifier = Modifier.selectableGroup(),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
                             GlassMenuItem(
                                 backdrop = backdrop,
                                 icon = ControlGlyph.PERSON,
@@ -207,7 +202,10 @@ fun MenuSheet(
                         MenuDivider()
                         MenuSectionLabel("Sort by")
 
-                        Column(Modifier.selectableGroup()) {
+                        Column(
+                            modifier = Modifier.selectableGroup(),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
                             GlassMenuItem(
                                 backdrop = backdrop,
                                 icon = ControlGlyph.RECENT,
@@ -244,40 +242,18 @@ fun MenuSheet(
 }
 
 @Composable
-private fun MenuHeader(
-    shownLabel: String,
-    visibleApps: Int,
-    scopeCount: Int,
-) {
-    Row(
-        Modifier
+private fun MenuHeader() {
+    Text(
+        text = "App controls",
+        color = Color.White,
+        fontSize = 18.sp,
+        lineHeight = 22.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = "App controls",
-                color = Color.White,
-                fontSize = 18.sp,
-                lineHeight = 22.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                text = "$visibleApps $shownLabel | $scopeCount scoped",
-                color = Color(0xFFC2C6D3),
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-            )
-        }
-        Text(
-            text = "Auto-saved",
-            color = VoidColors.ScopeOn,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
-    }
+            .padding(horizontal = 12.dp, vertical = 12.dp)
+            .semantics { heading() },
+    )
 }
 
 @Composable
@@ -296,10 +272,10 @@ private fun GlassMenuItem(
             .fillMaxWidth()
             .heightIn(min = 52.dp)
             .semantics { this.selected = selected },
-        tint = if (selected) Color(0x337C9CFF) else Color(0x08FFFFFF),
-        blurRadius = if (selected) 4.dp else 1.dp,
-        refractionHeight = 11.dp,
-        refractionAmount = 22.dp,
+        tint = if (selected) Color(0x665E7EC9) else Color(0x52070D14),
+        blurRadius = 12.dp,
+        refractionHeight = 6.dp,
+        refractionAmount = 10.dp,
         onClick = onClick,
         onClickLabel = "Select $label",
         role = Role.RadioButton,
