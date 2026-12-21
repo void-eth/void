@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
@@ -53,6 +54,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.Backdrop
@@ -304,23 +306,36 @@ private fun GlassMenuItem(
     ) {
         Row(
             Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
+                .heightIn(min = 52.dp)
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ControlIcon(icon, Modifier.size(22.dp), Color(0xFFE6E9F2))
+            Box(
+                Modifier.size(24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                ControlIcon(icon, Modifier.size(20.dp), Color(0xFFE6E9F2))
+            }
+            Spacer(Modifier.width(12.dp))
             Text(
                 text = label,
                 color = Color(0xFFF2F4FA),
                 fontSize = 15.sp,
                 lineHeight = 19.sp,
+                textAlign = TextAlign.Start,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 14.dp),
+                maxLines = 1,
+                modifier = Modifier.weight(1f),
             )
-            if (selected) {
-                CheckIcon(Modifier.size(16.dp), Color.White)
+            Spacer(Modifier.width(10.dp))
+            Box(
+                Modifier.size(24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (selected) {
+                    CheckIcon(Modifier.size(16.dp), Color.White)
+                }
             }
         }
     }

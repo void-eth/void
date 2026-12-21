@@ -7,11 +7,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -64,12 +66,13 @@ fun AppRow(
     ) {
         Row(
             Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
+                .heightIn(min = 76.dp)
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             AppIcon(info.icon, Modifier.size(48.dp))
+            Spacer(Modifier.width(14.dp))
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.Center,
@@ -80,6 +83,7 @@ fun AppRow(
                     color = Color(0xFFF7F8FC),
                     fontSize = 16.sp,
                     lineHeight = 20.sp,
+                    textAlign = TextAlign.Start,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -92,19 +96,24 @@ fun AppRow(
                     color = Color(0xFFC1C5D2),
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
+                    textAlign = TextAlign.Start,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            ScopeBadge(inScope)
+            Spacer(Modifier.width(10.dp))
+            ScopeBadge(inScope = inScope)
         }
     }
 }
 
 @Composable
-private fun ScopeBadge(inScope: Boolean) {
+private fun ScopeBadge(
+    inScope: Boolean,
+    modifier: Modifier = Modifier,
+) {
     Row(
-        Modifier
+        modifier
             .heightIn(min = 32.dp)
             .clip(CircleShape)
             .background(if (inScope) VoidColors.ScopeOn else Color(0x1FFFFFFF))

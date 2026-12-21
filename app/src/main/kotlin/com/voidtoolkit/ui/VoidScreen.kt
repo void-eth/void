@@ -227,8 +227,10 @@ private fun SearchChrome(
             modifier = Modifier
                 .weight(1f)
                 .height(56.dp),
-            tint = Color(0x18FFFFFF),
-            blurRadius = 5.dp,
+            tint = Color(0x66050A10),
+            blurRadius = 18.dp,
+            refractionHeight = 9.dp,
+            refractionAmount = 14.dp,
             onClick = { searchFocus.requestFocus() },
             onClickLabel = "Focus search",
         ) {
@@ -285,8 +287,10 @@ private fun SearchChrome(
             modifier = Modifier
                 .size(56.dp)
                 .semantics { contentDescription = controlsDescription },
-            tint = Color(0x18FFFFFF),
-            blurRadius = 5.dp,
+            tint = Color(0x66050A10),
+            blurRadius = 18.dp,
+            refractionHeight = 9.dp,
+            refractionAmount = 14.dp,
             onClick = onMenu,
             onClickLabel = "Open app controls",
         ) {
