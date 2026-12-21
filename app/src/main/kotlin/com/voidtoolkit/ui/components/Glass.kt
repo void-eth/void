@@ -59,11 +59,11 @@ fun LiquidGlass(
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
     role: Role = Role.Button,
+    isInteractive: Boolean = onClick != null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val highlight = remember(scope) { InteractiveHighlight(scope) }
-    val interactive = onClick != null
 
     Box(
         modifier
@@ -75,7 +75,7 @@ fun LiquidGlass(
                     if (blurRadius > 0.dp) blur(blurRadius.toPx())
                     lens(refractionHeight.toPx(), refractionAmount.toPx())
                 },
-                layerBlock = if (interactive) {
+                layerBlock = if (isInteractive) {
                     {
                         val w = size.width
                         val h = size.height
@@ -114,7 +114,7 @@ fun LiquidGlass(
                 },
             )
             .then(
-                if (interactive) {
+                if (isInteractive) {
                     Modifier
                         .then(highlight.modifier)
                         .then(highlight.gestureModifier)

@@ -374,6 +374,7 @@ private fun HomeStatCard(
         blurRadius = 6.dp,
         refractionHeight = 14.dp,
         refractionAmount = 26.dp,
+        isInteractive = true,
     ) {
         Column(
             Modifier
