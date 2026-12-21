@@ -8,7 +8,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-/** Void palette — deep space background with cool neon accents. */
+// dark background, cool accents
 object VoidColors {
     val Background = Color(0xFF0B0B0F)
     val BackgroundTop = Color(0xFF161327)

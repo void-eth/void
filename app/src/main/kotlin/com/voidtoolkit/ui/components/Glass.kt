@@ -13,13 +13,8 @@ import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.voidtoolkit.ui.theme.VoidColors
 
-/**
- * Liquid-glass surface built on the Kyant0 backdrop toolkit.
- *
- * Draws the content behind this element, blurred and refracted through [shape],
- * with the toolkit's default edge highlight and soft shadow. Falls back to a
- * plain tinted surface on devices without RenderEffect / RuntimeShader support.
- */
+// Liquid-glass surface (Kyant0 backdrop). Blurs + refracts whatever is behind
+// it through [shape]. Degrades to a flat tint on pre-12/13 devices.
 fun Modifier.liquidGlass(
     backdrop: Backdrop,
     shape: Shape,

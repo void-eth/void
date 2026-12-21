@@ -14,11 +14,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Tracks which packages are in the module scope.
+ * Keeps the set of packages that are in the module scope.
  *
- * For now (UI/UX stage) the scope is persisted in SharedPreferences and the
- * "add to scope" step is driven by a notification the user approves — mirroring
- * the LSPosed dynamic-scope flow. Real Xposed scope wiring is added later.
+ * At this stage scope lives in SharedPreferences and adds go through an approval
+ * notification. The actual Xposed wiring comes later.
  */
 object ScopeManager {
 
@@ -94,7 +93,7 @@ object ScopeManager {
         val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_add)
             .setContentTitle("Add to Void scope")
-            .setContentText("Allow Void to hook \u201C$label\u201D?")
+            .setContentText("Add \"$label\" to the module scope?")
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setDeleteIntent(dismiss)

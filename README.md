@@ -1,64 +1,52 @@
+<div align="center">
+
+<img src="art/logo.svg" width="120" alt="Void logo" />
+
 # Void
 
-An Android toolkit app and **LSPosed module** with a dynamic-scope workflow and a
-liquid-glass (iOS-style) UI built on the [Kyant0 AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)
-toolkit.
+Android toolkit and LSPosed module with a liquid-glass UI.
 
-> Current stage: **UI/UX experiment.** The app lists installed apps and manages a
-> module scope locally (SharedPreferences + an approval notification that mirrors
-> the LSPosed add-to-scope flow). The real Xposed hooking is wired in later.
+[![Build](https://github.com/void-eth/void/actions/workflows/build.yml/badge.svg)](https://github.com/void-eth/void/actions/workflows/build.yml)
+&nbsp;·&nbsp; minSdk 26 &nbsp;·&nbsp; targetSdk 37 (Android 17)
 
-## What it does now
+</div>
 
-- Lists installed apps. **User apps only, newest-installed first, by default.**
-- Hamburger menu to switch the view — user apps / system apps / all — and the sort
-  order — recently installed / oldest installed / name. Choices persist in
-  `SharedPreferences`.
-- Search box to filter apps by name or package.
-- Tap an app → a notification asks to add it to the Void scope; **Approve** adds it.
-  Tapping an app that is already in scope removes it immediately.
-- Liquid-glass top bar and side menu that refract the list scrolling behind them.
+---
 
-## Requirements
+Void lists your installed apps and lets you add each one to the module scope.
+Tap an app, approve the notification, and it is in scope; tap it again to remove it.
 
-- Min SDK 26 (Android 8.0), target/compile SDK 37 (Android 17).
-- Glass refraction uses `RuntimeShader` (Android 13+) and `RenderEffect` (Android 12+);
-  on older devices it degrades gracefully to a flat translucent surface.
+Glass UI is built on [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass).
 
-## Build
+> Early stage: this is the UI/UX pass. Scope is stored locally for now; the
+> Xposed hooking is wired in later.
 
-APKs are produced two ways, from the same Gradle project:
+### Features
 
-### GitHub Actions (cloud)
+- User apps only, newest installed first, by default.
+- Hamburger menu to switch view (user / system / all) and sort
+  (recent, oldest, name). Saved to SharedPreferences.
+- Live search by name or package.
+- Glass top bar and side menu that refract the list behind them.
 
-Every push to `main` (and manual **Run workflow**) runs
-[`.github/workflows/build.yml`](.github/workflows/build.yml), which installs the
-Android 37.2 platform + build-tools 37, builds debug and release APKs, and uploads
-them as the **`void-apks`** artifact.
-
-### Local
+### Build
 
 ```bash
-./gradlew :app:assembleDebug      # app/build/outputs/apk/debug/app-debug.apk
-./gradlew :app:assembleRelease    # app/build/outputs/apk/release/app-release-unsigned.apk
+./gradlew assembleDebug      # app/build/outputs/apk/debug/
+./gradlew assembleRelease    # app/build/outputs/apk/release/ (unsigned)
 ```
 
-Toolchain: AGP 9.5.3, Kotlin 2.5.0 (AGP built-in Kotlin), Gradle 9.9.3, JDK 21,
-Android build-tools 37.0.0, platform `android-37.2`.
+Or let CI do it: every push to `main` builds both APKs and uploads them as the
+`void-apks` artifact (see the Actions tab).
 
-## Project layout
+Toolchain: AGP 9.5.3, Kotlin 2.5.0, Gradle 9.9.3, JDK 21, build-tools 37.
+
+### Layout
 
 ```
 app/src/main/kotlin/com/voidtoolkit/
-  MainActivity.kt            launcher, edge-to-edge, notification permission
-  VoidApp.kt                 Application; initialises ScopeManager
-  data/                      AppInfo, AppRepository, VoidPrefs (settings)
-  scope/                     ScopeManager + notification action receiver
-  ui/                        VoidScreen, VoidViewModel
-  ui/components/             Glass modifier, app row, menu sheet, icons
-  ui/theme/                  Void palette + theme
+  MainActivity.kt      launcher + edge-to-edge
+  data/                app list, settings
+  scope/               scope store + notification actions
+  ui/                  screen, view model, glass components
 ```
-
-## License
-
-The bundled liquid-glass toolkit is Apache-2.0 (Kyant0).

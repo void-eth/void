@@ -47,7 +47,7 @@ fun MenuSheet(
     onDismiss: () -> Unit,
 ) {
     AnimatedVisibility(visible, enter = fadeIn(), exit = fadeOut()) {
-        // Scrim — tap outside to close.
+        // tap outside to close
         Box(
             Modifier
                 .fillMaxSize()
@@ -105,7 +105,7 @@ fun MenuSheet(
                 SectionLabel("Sort by")
                 OptionRow("Recently installed", sort == SortOrder.INSTALL_DESC) { onSort(SortOrder.INSTALL_DESC) }
                 OptionRow("Oldest installed", sort == SortOrder.INSTALL_ASC) { onSort(SortOrder.INSTALL_ASC) }
-                OptionRow("Name (A–Z)", sort == SortOrder.NAME) { onSort(SortOrder.NAME) }
+                OptionRow("Name (A-Z)", sort == SortOrder.NAME) { onSort(SortOrder.NAME) }
             }
         }
     }
