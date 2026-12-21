@@ -33,6 +33,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,6 +63,8 @@ import com.kyant.shapes.Capsule
 import com.kyant.shapes.RoundedRectangle
 import com.voidtoolkit.data.AppFilter
 import com.voidtoolkit.data.SortOrder
+import com.voidtoolkit.data.ThemeMode
+import com.voidtoolkit.ui.theme.VoidThemePalette
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -74,11 +77,14 @@ fun MenuSheet(
     backdrop: Backdrop,
     filter: AppFilter,
     sort: SortOrder,
+    themeMode: ThemeMode,
+    onTheme: (ThemeMode) -> Unit,
     onFilter: (AppFilter) -> Unit,
     onSort: (SortOrder) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val palette = VoidThemePalette.current
     val closeFocus = remember { FocusRequester() }
 
     LaunchedEffect(visible) {
@@ -146,13 +152,13 @@ fun MenuSheet(
                         .size(48.dp)
                         .focusRequester(closeFocus)
                         .semantics { contentDescription = "Close controls" },
-                    tint = Color(0x1AFFFFFF),
+                    tint = palette.chromeTint,
                     blurRadius = 5.dp,
                     onClick = onDismiss,
                     onClickLabel = "Close controls",
                     motionScale = 0.35f,
                 ) {
-                    CloseIcon(Modifier.align(Alignment.Center).size(17.dp), Color.White)
+                    CloseIcon(Modifier.align(Alignment.Center).size(17.dp), palette.textPrimary)
                 }
 
                 Spacer(Modifier.height(8.dp))
@@ -165,7 +171,7 @@ fun MenuSheet(
                         .liquidGlass(
                             backdrop = backdrop,
                             shape = MenuPanelShape,
-                            tint = Color(0x4D06101A),
+                            tint = palette.panelTint,
                             blurRadius = 22.dp,
                             refractionHeight = 18.dp,
                             refractionAmount = 36.dp,
@@ -178,6 +184,26 @@ fun MenuSheet(
                             .padding(8.dp),
                     ) {
                         MenuHeader()
+
+                        LiquidTabs(
+                            selectedIndex = { themeMode.ordinal },
+                            onSelected = { index -> onTheme(ThemeMode.entries[index]) },
+                            backdrop = backdrop,
+                            count = 3,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp, vertical = 6.dp),
+                        ) {
+                            LiquidTab(onClick = { onTheme(ThemeMode.SYSTEM) }) {
+                                Text("System", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
+                            }
+                            LiquidTab(onClick = { onTheme(ThemeMode.LIGHT) }) {
+                                Text("White", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
+                            }
+                            LiquidTab(onClick = { onTheme(ThemeMode.DARK) }) {
+                                Text("Dark", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
+                            }
+                        }
 
                         MenuDivider()
                         MenuSectionLabel("Show apps")
@@ -235,8 +261,8 @@ fun MenuSheet(
 
                         MenuDivider()
                         Text(
-                            text = "Use a switch to add or remove an app's LSPosed scope.",
-                            color = Color(0xFFB9BDCA),
+                            text = "Tap an app to add or remove its LSPosed scope.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 12.sp,
                             lineHeight = 17.sp,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -252,7 +278,7 @@ fun MenuSheet(
 private fun MenuHeader() {
     Text(
         text = "App controls",
-        color = Color.White,
+        color = MaterialTheme.colorScheme.onSurface,
         fontSize = 18.sp,
         lineHeight = 22.sp,
         fontWeight = FontWeight.SemiBold,
@@ -271,6 +297,7 @@ private fun GlassMenuItem(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    val palette = VoidThemePalette.current
     val shape = remember { RoundedRectangle(18.dp) }
     LiquidGlass(
         backdrop = backdrop,
@@ -279,7 +306,7 @@ private fun GlassMenuItem(
             .fillMaxWidth()
             .heightIn(min = 52.dp)
             .semantics { this.selected = selected },
-        tint = if (selected) Color(0x665E7EC9) else Color(0x52070D14),
+        tint = if (selected) palette.selectedTint else palette.itemTint,
         blurRadius = 12.dp,
         refractionHeight = 6.dp,
         refractionAmount = 10.dp,
@@ -299,12 +326,12 @@ private fun GlassMenuItem(
                 Modifier.size(24.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                ControlIcon(icon, Modifier.size(20.dp), Color(0xFFE6E9F2))
+                ControlIcon(icon, Modifier.size(20.dp), MaterialTheme.colorScheme.onSurface)
             }
             Spacer(Modifier.width(12.dp))
             Text(
                 text = label,
-                color = Color(0xFFF2F4FA),
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 15.sp,
                 lineHeight = 19.sp,
                 textAlign = TextAlign.Start,
@@ -318,7 +345,7 @@ private fun GlassMenuItem(
                 contentAlignment = Alignment.Center,
             ) {
                 if (selected) {
-                    CheckIcon(Modifier.size(16.dp), Color.White)
+                    CheckIcon(Modifier.size(16.dp), MaterialTheme.colorScheme.onSurface)
                 }
             }
         }
@@ -329,7 +356,7 @@ private fun GlassMenuItem(
 private fun MenuSectionLabel(text: String) {
     Text(
         text = text.uppercase(),
-        color = Color(0xFFAEB3C2),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontSize = 10.sp,
         letterSpacing = 1.1.sp,
         fontWeight = FontWeight.SemiBold,
@@ -339,12 +366,13 @@ private fun MenuSectionLabel(text: String) {
 
 @Composable
 private fun MenuDivider() {
+    val palette = VoidThemePalette.current
     Box(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 6.dp)
             .height(1.dp)
-            .background(Color(0x24FFFFFF)),
+            .background(palette.divider),
     )
 }
 

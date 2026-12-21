@@ -13,6 +13,7 @@ import com.voidtoolkit.data.AppFilter
 import com.voidtoolkit.data.AppInfo
 import com.voidtoolkit.data.AppRepository
 import com.voidtoolkit.data.SortOrder
+import com.voidtoolkit.data.ThemeMode
 import com.voidtoolkit.data.VoidPrefs
 import com.voidtoolkit.scope.ScopeManager
 import kotlinx.coroutines.NonCancellable
@@ -31,6 +32,8 @@ class VoidViewModel(app: Application) : AndroidViewModel(app) {
     var filter by mutableStateOf(prefs.filter)
         private set
     var sortOrder by mutableStateOf(prefs.sortOrder)
+        private set
+    var themeMode by mutableStateOf(prefs.themeMode)
         private set
     var isLoading by mutableStateOf(true)
         private set
@@ -95,6 +98,11 @@ class VoidViewModel(app: Application) : AndroidViewModel(app) {
     fun updateSort(value: SortOrder) {
         sortOrder = value
         prefs.sortOrder = value
+    }
+
+    fun updateTheme(value: ThemeMode) {
+        themeMode = value
+        prefs.themeMode = value
     }
 
     fun onAppTapped(info: AppInfo) {

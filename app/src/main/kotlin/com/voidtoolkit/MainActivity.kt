@@ -8,8 +8,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.SideEffect
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.voidtoolkit.ui.VoidScreen
+import com.voidtoolkit.ui.VoidViewModel
+import com.voidtoolkit.data.ThemeMode
 import com.voidtoolkit.ui.theme.VoidTheme
 
 class MainActivity : ComponentActivity() {
@@ -22,8 +28,21 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         maybeRequestNotifications()
         setContent {
-            VoidTheme {
-                VoidScreen()
+            val vm: VoidViewModel = viewModel()
+            val systemDark = isSystemInDarkTheme()
+            val isDark = when (vm.themeMode) {
+                ThemeMode.SYSTEM -> systemDark
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !isDark
+                    isAppearanceLightNavigationBars = !isDark
+                }
+            }
+            VoidTheme(themeMode = vm.themeMode) {
+                VoidScreen(vm)
             }
         }
     }

@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -34,6 +36,8 @@ import androidx.core.graphics.drawable.toBitmap
 import com.kyant.backdrop.Backdrop
 import com.kyant.shapes.RoundedRectangle
 import com.voidtoolkit.data.AppInfo
+import com.voidtoolkit.ui.theme.VoidPalette
+import com.voidtoolkit.ui.theme.VoidThemePalette
 
 @Composable
 fun AppRow(
@@ -43,8 +47,9 @@ fun AppRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = VoidThemePalette.current
     val shape = remember { RoundedRectangle(24.dp) }
-    val tint = if (inScope) Color(0x2434E0A1) else Color(0x10FFFFFF)
+    val tint = if (inScope) palette.scopeOn.copy(alpha = 0.14f) else palette.rowTint
 
     LiquidGlass(
         backdrop = backdrop,
@@ -59,7 +64,8 @@ fun AppRow(
         blurRadius = 3.dp,
         refractionHeight = 14.dp,
         refractionAmount = 28.dp,
-        isInteractive = false,
+        onClick = onClick,
+        onClickLabel = if (inScope) "Remove from LSPosed scope" else "Request LSPosed scope",
     ) {
         Row(
             Modifier
@@ -77,7 +83,7 @@ fun AppRow(
                 Text(
                     text = info.label,
                     modifier = Modifier.fillMaxWidth(),
-                    color = Color(0xFFF7F8FC),
+                    color = palette.textPrimary,
                     fontSize = 16.sp,
                     lineHeight = 20.sp,
                     textAlign = TextAlign.Start,
@@ -90,7 +96,7 @@ fun AppRow(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 1.dp),
-                    color = Color(0xFFC1C5D2),
+                    color = palette.textSecondary,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
                     textAlign = TextAlign.Start,
@@ -99,13 +105,45 @@ fun AppRow(
                 )
             }
             Spacer(Modifier.width(10.dp))
-            LiquidScopeToggle(
-                selected = { inScope },
-                onSelect = { selected ->
-                    if (selected != inScope) onClick()
-                },
-                backdrop = backdrop,
-                label = info.label,
+            ScopeBadge(
+                inScope = inScope,
+                palette = palette,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ScopeBadge(
+    inScope: Boolean,
+    palette: VoidPalette,
+) {
+    Row(
+        Modifier
+            .heightIn(min = 32.dp)
+            .clip(CircleShape)
+            .background(
+                if (inScope) palette.scopeOn
+                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+            )
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        if (inScope) {
+            CheckIcon(Modifier.size(13.dp), Color(0xFF06130D))
+            Text(
+                text = "Scoped",
+                color = Color(0xFF06130D),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        } else {
+            Text(
+                text = "Add",
+                color = palette.textSecondary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
             )
         }
     }

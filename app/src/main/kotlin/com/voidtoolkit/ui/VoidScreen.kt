@@ -38,6 +38,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -83,12 +84,14 @@ import com.voidtoolkit.ui.components.MenuSheet
 import com.voidtoolkit.ui.components.SearchIcon
 import com.voidtoolkit.ui.components.bouncyClick
 import com.voidtoolkit.ui.theme.InterFontFamily
+import com.voidtoolkit.ui.theme.VoidThemePalette
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VoidScreen(vm: VoidViewModel = viewModel()) {
+    val palette = VoidThemePalette.current
     val backgroundBackdrop = rememberLayerBackdrop()
     val contentBackdrop = rememberLayerBackdrop()
     val scope by vm.scope.collectAsState()
@@ -163,7 +166,7 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                             backdrop = backgroundBackdrop,
                             shape = refreshShape,
                             modifier = Modifier.fillMaxSize(),
-                            tint = Color(0x52070D14),
+                            tint = palette.itemTint,
                             blurRadius = 8.dp,
                             refractionHeight = 8.dp,
                             refractionAmount = 14.dp,
@@ -172,17 +175,17 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                             if (vm.isRefreshing) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(20.dp),
-                                    color = Color.White,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     strokeWidth = 2.dp,
-                                    trackColor = Color(0x24FFFFFF),
+                                    trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
                                 )
                             } else {
                                 CircularProgressIndicator(
                                     progress = { pullState.distanceFraction.coerceIn(0f, 1f) },
                                     modifier = Modifier.size(20.dp),
-                                    color = Color.White,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     strokeWidth = 2.dp,
-                                    trackColor = Color(0x24FFFFFF),
+                                    trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
                                 )
                             }
                         }
@@ -258,6 +261,8 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
             backdrop = contentBackdrop,
             filter = vm.filter,
             sort = vm.sortOrder,
+            themeMode = vm.themeMode,
+            onTheme = vm::updateTheme,
             onFilter = vm::updateFilter,
             onSort = vm::updateSort,
             onDismiss = { menuOpen = false },
@@ -265,7 +270,7 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
 
         if (vm.isLoading) {
             CircularProgressIndicator(
-                color = Color.White,
+                color = palette.textPrimary,
                 modifier = Modifier.align(Alignment.Center),
             )
         }
@@ -282,6 +287,7 @@ private fun SearchChrome(
     backdrop: Backdrop,
     modifier: Modifier = Modifier,
 ) {
+    val palette = VoidThemePalette.current
     val capsule = remember { Capsule() }
     val searchFocus = remember { FocusRequester() }
 
@@ -300,7 +306,7 @@ private fun SearchChrome(
             modifier = Modifier
                 .weight(1f)
                 .height(56.dp),
-            tint = Color(0x66050A10),
+            tint = palette.chromeTint,
             blurRadius = 18.dp,
             refractionHeight = 9.dp,
             refractionAmount = 14.dp,
@@ -321,7 +327,7 @@ private fun SearchChrome(
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    SearchIcon(Modifier.size(19.dp), Color(0xC7FFFFFF))
+                    SearchIcon(Modifier.size(19.dp), palette.textSecondary)
                 }
                 Box(
                     Modifier
@@ -331,7 +337,7 @@ private fun SearchChrome(
                     if (searchState.text.isEmpty()) {
                         Text(
                             text = searchHint,
-                            color = Color(0xD1FFFFFF),
+                            color = palette.textSecondary,
                             fontSize = 16.sp,
                             maxLines = 1,
                             modifier = Modifier.clearAndSetSemantics { },
@@ -341,12 +347,12 @@ private fun SearchChrome(
                         state = searchState,
                         lineLimits = TextFieldLineLimits.SingleLine,
                         textStyle = TextStyle(
-                            color = Color.White,
+                            color = palette.textPrimary,
                             fontSize = 16.sp,
                             fontFamily = InterFontFamily,
                             letterSpacing = 0.sp,
                         ),
-                        cursorBrush = SolidColor(Color.White),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                         modifier = Modifier
                             .fillMaxWidth()
                             .focusRequester(searchFocus)
@@ -364,7 +370,7 @@ private fun SearchChrome(
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        CloseIcon(Modifier.size(15.dp), Color(0xD9FFFFFF))
+                        CloseIcon(Modifier.size(15.dp), palette.textSecondary)
                     }
                 }
             }
@@ -376,14 +382,14 @@ private fun SearchChrome(
             modifier = Modifier
                 .size(56.dp)
                 .semantics { contentDescription = controlsDescription },
-            tint = Color(0x66050A10),
+            tint = palette.chromeTint,
             blurRadius = 18.dp,
             refractionHeight = 9.dp,
             refractionAmount = 14.dp,
             onClick = onMenu,
             onClickLabel = "Open app controls",
         ) {
-            MenuIcon(Modifier.align(Alignment.Center).size(20.dp), Color.White)
+            MenuIcon(Modifier.align(Alignment.Center).size(20.dp), palette.textPrimary)
             if (controlsActive) {
                 Box(
                     Modifier
@@ -391,7 +397,7 @@ private fun SearchChrome(
                         .padding(top = 10.dp, end = 10.dp)
                         .size(7.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF7C8CFF)),
+                        .background(MaterialTheme.colorScheme.primary),
                 )
             }
         }
@@ -404,6 +410,7 @@ private fun AppListHeader(
     userApps: Int,
     scopeCount: Int,
 ) {
+    val palette = VoidThemePalette.current
     val cardShape = remember { RoundedRectangle(18.dp) }
 
     Column(
@@ -413,7 +420,7 @@ private fun AppListHeader(
     ) {
         Text(
             text = "Apps",
-            color = Color.White,
+            color = palette.textPrimary,
             fontSize = 34.sp,
             lineHeight = 40.sp,
             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
@@ -445,13 +452,14 @@ private fun HomeStatCard(
     value: Int,
     label: String,
 ) {
+    val palette = VoidThemePalette.current
     LiquidGlass(
         backdrop = backdrop,
         shape = shape,
         modifier = Modifier
             .width(118.dp)
             .height(88.dp),
-        tint = Color(0x12FFFFFF),
+        tint = palette.rowTint,
         blurRadius = 6.dp,
         refractionHeight = 14.dp,
         refractionAmount = 26.dp,
@@ -465,14 +473,14 @@ private fun HomeStatCard(
         ) {
             Text(
                 text = value.toString(),
-                color = Color.White,
+                color = palette.textPrimary,
                 fontSize = 27.sp,
                 lineHeight = 30.sp,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
             )
             Text(
                 text = label,
-                color = Color(0xFFD2D5DF),
+                color = palette.textSecondary,
                 fontSize = 13.sp,
                 lineHeight = 17.sp,
                 maxLines = 1,
@@ -488,6 +496,7 @@ private fun EmptyApps(
     actionLabel: String,
     onAction: () -> Unit,
 ) {
+    val palette = VoidThemePalette.current
     val actionShape = remember { Capsule() }
 
     Column(
@@ -499,13 +508,13 @@ private fun EmptyApps(
     ) {
         Text(
             text = if (query.isBlank()) "No apps in this view" else "No apps found",
-            color = Color(0xFFE8EAF1),
+            color = palette.textPrimary,
             fontSize = 17.sp,
             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
         )
         Text(
             text = if (query.isBlank()) "This filter has no matching apps" else "Try a different name or package",
-            color = Color(0xFFA7ACBC),
+            color = palette.textSecondary,
             fontSize = 13.sp,
             modifier = Modifier.padding(top = 5.dp),
         )
@@ -516,7 +525,7 @@ private fun EmptyApps(
                 .padding(top = 14.dp)
                 .widthIn(min = 124.dp)
                 .height(44.dp),
-            tint = Color(0x18FFFFFF),
+            tint = palette.rowTint,
             blurRadius = 6.dp,
             refractionHeight = 10.dp,
             refractionAmount = 18.dp,
@@ -525,7 +534,7 @@ private fun EmptyApps(
         ) {
             Text(
                 text = actionLabel,
-                color = Color.White,
+                color = palette.textPrimary,
                 fontSize = 13.sp,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                 modifier = Modifier.padding(horizontal = 18.dp),
@@ -536,6 +545,7 @@ private fun EmptyApps(
 
 @Composable
 private fun VoidBackground() {
+    val palette = VoidThemePalette.current
     val transition = rememberInfiniteTransition(label = "bg")
     val phase by transition.animateFloat(
         initialValue = 0f,
@@ -548,7 +558,7 @@ private fun VoidBackground() {
     )
 
     Canvas(Modifier.fillMaxSize()) {
-        drawRect(Color(0xFF000000))
+        drawRect(Brush.verticalGradient(listOf(palette.backgroundTop, palette.backgroundBottom)))
         val w = size.width
         val h = size.height
 
@@ -567,7 +577,7 @@ private fun VoidBackground() {
         }
 
         // Subtle aurora gives the glass color while keeping most pixels black.
-        glow(Color(0x2B6D5BFF), 0.12f + 0.08f * phase, 0.08f, 0.8f)
-        glow(Color(0x2222C9FF), 0.9f - 0.08f * phase, 0.95f, 0.7f)
+        glow(palette.glowPrimary, 0.12f + 0.08f * phase, 0.08f, 0.8f)
+        glow(palette.glowSecondary, 0.9f - 0.08f * phase, 0.95f, 0.7f)
     }
 }
