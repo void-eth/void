@@ -45,8 +45,12 @@ class VoidViewModel(app: Application) : AndroidViewModel(app) {
 
     val scope: StateFlow<Set<String>> = ScopeManager.scope
 
-    val userAppCount: Int by derivedStateOf {
-        allApps.count { !it.isSystem }
+    val filterAppCount: Int by derivedStateOf {
+        when (filter) {
+            AppFilter.USER_APPS -> allApps.count { !it.isSystem }
+            AppFilter.SYSTEM_APPS -> allApps.count { it.isSystem }
+            AppFilter.ALL_APPS -> allApps.size
+        }
     }
 
     val visibleApps: List<AppInfo> by derivedStateOf {

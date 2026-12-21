@@ -1,13 +1,6 @@
 package com.voidtoolkit.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +12,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -56,8 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Shape
@@ -156,9 +146,7 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                     PullToRefreshDefaults.IndicatorBox(
                         state = pullState,
                         isRefreshing = vm.isRefreshing,
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .padding(top = topInset + 4.dp),
+                        modifier = Modifier.align(Alignment.TopCenter),
                         containerColor = Color.Transparent,
                         elevation = 0.dp,
                     ) {
@@ -206,7 +194,8 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                     item(key = "header") {
                         AppListHeader(
                             backdrop = backgroundBackdrop,
-                            userApps = vm.userAppCount,
+                            appCount = vm.filterAppCount,
+                            appLabel = filterLabel,
                             scopeCount = scope.size,
                         )
                     }
@@ -294,7 +283,6 @@ private fun SearchChrome(
     Row(
         modifier
             .fillMaxWidth()
-            .imePadding()
             .navigationBarsPadding()
             .padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -407,7 +395,8 @@ private fun SearchChrome(
 @Composable
 private fun AppListHeader(
     backdrop: Backdrop,
-    userApps: Int,
+    appCount: Int,
+    appLabel: String,
     scopeCount: Int,
 ) {
     val palette = VoidThemePalette.current
@@ -432,8 +421,8 @@ private fun AppListHeader(
             HomeStatCard(
                 backdrop = backdrop,
                 shape = cardShape,
-                value = userApps,
-                label = "User apps",
+                value = appCount,
+                label = appLabel,
             )
             HomeStatCard(
                 backdrop = backdrop,
@@ -546,38 +535,9 @@ private fun EmptyApps(
 @Composable
 private fun VoidBackground() {
     val palette = VoidThemePalette.current
-    val transition = rememberInfiniteTransition(label = "bg")
-    val phase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            tween(18000, easing = LinearEasing),
-            RepeatMode.Reverse,
-        ),
-        label = "phase",
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(palette.background),
     )
-
-    Canvas(Modifier.fillMaxSize()) {
-        drawRect(Brush.verticalGradient(listOf(palette.backgroundTop, palette.backgroundBottom)))
-        val w = size.width
-        val h = size.height
-
-        fun glow(color: Color, fx: Float, fy: Float, fr: Float) {
-            val center = Offset(w * fx, h * fy)
-            val radius = w * fr
-            drawCircle(
-                brush = Brush.radialGradient(
-                    listOf(color, Color(0x00000000)),
-                    center = center,
-                    radius = radius,
-                ),
-                radius = radius,
-                center = center,
-            )
-        }
-
-        // Subtle aurora gives the glass color while keeping most pixels black.
-        glow(palette.glowPrimary, 0.12f + 0.08f * phase, 0.08f, 0.8f)
-        glow(palette.glowSecondary, 0.9f - 0.08f * phase, 0.95f, 0.7f)
-    }
 }

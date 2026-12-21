@@ -22,10 +22,7 @@ import com.voidtoolkit.data.ThemeMode
 
 @Immutable
 data class VoidPalette(
-    val backgroundTop: Color,
-    val backgroundBottom: Color,
-    val glowPrimary: Color,
-    val glowSecondary: Color,
+    val background: Color,
     val textPrimary: Color,
     val textSecondary: Color,
     val rowTint: Color,
@@ -38,12 +35,9 @@ data class VoidPalette(
 )
 
 private val DarkPalette = VoidPalette(
-    backgroundTop = Color(0xFF060608),
-    backgroundBottom = Color.Black,
-    glowPrimary = Color(0x2B6D5BFF),
-    glowSecondary = Color(0x2222C9FF),
-    textPrimary = Color(0xFFF7F8FC),
-    textSecondary = Color(0xFFC1C5D2),
+    background = Color.Black,
+    textPrimary = Color.White,
+    textSecondary = Color(0x99EBEBF5),
     rowTint = Color(0x10FFFFFF),
     chromeTint = Color(0x66050A10),
     panelTint = Color(0x4D06101A),
@@ -54,12 +48,9 @@ private val DarkPalette = VoidPalette(
 )
 
 private val LightPalette = VoidPalette(
-    backgroundTop = Color(0xFFF8FAFD),
-    backgroundBottom = Color(0xFFE7ECF3),
-    glowPrimary = Color(0x306D5BFF),
-    glowSecondary = Color(0x2422C9FF),
-    textPrimary = Color(0xFF101218),
-    textSecondary = Color(0xFF5E6472),
+    background = Color(0xFFF2F2F7),
+    textPrimary = Color.Black,
+    textSecondary = Color(0x993C3C43),
     rowTint = Color(0x70FFFFFF),
     chromeTint = Color(0xB8FFFFFF),
     panelTint = Color(0xD6FFFFFF),
@@ -125,8 +116,8 @@ private val VoidTypography = Typography(
 )
 
 private val DarkScheme = darkColorScheme(
-    primary = Color(0xFF7C8CFF),
-    onPrimary = Color(0xFF0B0B0F),
+    primary = Color(0xFF0A84FF),
+    onPrimary = Color.Black,
     background = Color.Black,
     onBackground = DarkPalette.textPrimary,
     surface = Color.Black,
@@ -135,9 +126,9 @@ private val DarkScheme = darkColorScheme(
 )
 
 private val LightScheme = lightColorScheme(
-    primary = Color(0xFF5268E8),
+    primary = Color(0xFF007AFF),
     onPrimary = Color.White,
-    background = LightPalette.backgroundBottom,
+    background = LightPalette.background,
     onBackground = LightPalette.textPrimary,
     surface = Color.White,
     onSurface = LightPalette.textPrimary,
