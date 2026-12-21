@@ -1,6 +1,8 @@
 package com.voidtoolkit.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -51,11 +54,13 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -65,6 +70,7 @@ import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.shapes.Capsule
 import com.kyant.shapes.RoundedRectangle
 import com.voidtoolkit.data.AppFilter
+import com.voidtoolkit.data.AppInfo
 import com.voidtoolkit.data.SortOrder
 import com.voidtoolkit.ui.components.AppRow
 import com.voidtoolkit.ui.components.CloseIcon
@@ -98,8 +104,8 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
             .collectLatest { vm.onQuery(it) }
     }
 
-    LaunchedEffect(vm.query, vm.filter, vm.sortOrder) {
-        listState.scrollToItem(0)
+    LaunchedEffect(vm.query, vm.filter, vm.sortOrder, vm.visibleApps.size) {
+        listState.requestScrollToItem(0)
     }
 
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -116,6 +122,7 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
     }
     val searchHint = "Search ${filterLabel.lowercase()}"
     val controlsDescription = "Open app controls. Showing $filterLabel, sorted by $sortLabel"
+    val compactSearch = vm.query.isNotBlank() && vm.visibleApps.size <= 3
 
     BackHandler(enabled = menuOpen) { menuOpen = false }
 
@@ -180,50 +187,66 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                     }
                 },
             ) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = topInset + 8.dp,
-                        bottom = bottomInset + 92.dp,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    item(key = "header") {
-                        AppListHeader(
-                            backdrop = backgroundBackdrop,
-                            appCount = vm.filterAppCount,
-                            appLabel = filterLabel,
-                            scopeCount = scope.size,
-                        )
-                    }
-                    items(vm.visibleApps, key = { it.packageName }) { info ->
-                        AppRow(
-                            info = info,
-                            inScope = scope.contains(info.packageName),
-                            backdrop = backgroundBackdrop,
-                            onClick = {
-                                focusManager.clearFocus()
-                                vm.onAppTapped(info)
-                            },
-                        )
-                    }
-                    if (!vm.isLoading && vm.visibleApps.isEmpty()) {
-                        item(key = "empty") {
-                            EmptyApps(
+                if (compactSearch) {
+                    SearchResultsLayout(
+                        modifier = Modifier.fillMaxSize(),
+                        backdrop = backgroundBackdrop,
+                        topInset = topInset,
+                        bottomInset = bottomInset,
+                        appCount = vm.filterAppCount,
+                        appLabel = filterLabel,
+                        scopeCount = scope.size,
+                        apps = vm.visibleApps,
+                        scope = scope,
+                        query = vm.query,
+                        onAppClick = { info ->
+                            focusManager.clearFocus()
+                            vm.onAppTapped(info)
+                        },
+                        onClearSearch = {
+                            searchState.setTextAndPlaceCursorAtEnd("")
+                        },
+                    )
+                } else {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = topInset + 8.dp,
+                            bottom = bottomInset + 92.dp,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        item(key = "header") {
+                            AppListHeader(
                                 backdrop = backgroundBackdrop,
-                                query = vm.query,
-                                actionLabel = if (vm.query.isNotBlank()) "Clear search" else "Show all apps",
-                                onAction = {
-                                    if (vm.query.isNotBlank()) {
-                                        searchState.setTextAndPlaceCursorAtEnd("")
-                                    } else {
-                                        vm.updateFilter(AppFilter.ALL_APPS)
-                                    }
+                                appCount = vm.filterAppCount,
+                                appLabel = filterLabel,
+                                scopeCount = scope.size,
+                            )
+                        }
+                        items(vm.visibleApps, key = { it.packageName }) { info ->
+                            AppRow(
+                                info = info,
+                                inScope = scope.contains(info.packageName),
+                                backdrop = backgroundBackdrop,
+                                onClick = {
+                                    focusManager.clearFocus()
+                                    vm.onAppTapped(info)
                                 },
                             )
+                        }
+                        if (!vm.isLoading && vm.visibleApps.isEmpty()) {
+                            item(key = "empty") {
+                                EmptyApps(
+                                    backdrop = backgroundBackdrop,
+                                    query = vm.query,
+                                    actionLabel = "Show all apps",
+                                    onAction = { vm.updateFilter(AppFilter.ALL_APPS) },
+                                )
+                            }
                         }
                     }
                 }
@@ -267,6 +290,67 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
 }
 
 @Composable
+private fun SearchResultsLayout(
+    modifier: Modifier,
+    backdrop: Backdrop,
+    topInset: Dp,
+    bottomInset: Dp,
+    appCount: Int,
+    appLabel: String,
+    scopeCount: Int,
+    apps: List<AppInfo>,
+    scope: Set<String>,
+    query: String,
+    onAppClick: (AppInfo) -> Unit,
+    onClearSearch: () -> Unit,
+) {
+    Column(
+        modifier.padding(
+            start = 16.dp,
+            end = 16.dp,
+            top = topInset + 8.dp,
+            bottom = bottomInset + 92.dp,
+        ),
+    ) {
+        AppListHeader(
+            backdrop = backdrop,
+            appCount = appCount,
+            appLabel = appLabel,
+            scopeCount = scopeCount,
+        )
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (apps.isEmpty()) {
+                EmptyApps(
+                    backdrop = backdrop,
+                    query = query,
+                    actionLabel = "Clear search",
+                    onAction = onClearSearch,
+                )
+            } else {
+                Column(
+                    Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    apps.forEach { info ->
+                        AppRow(
+                            info = info,
+                            inScope = scope.contains(info.packageName),
+                            backdrop = backdrop,
+                            onClick = { onAppClick(info) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun SearchChrome(
     searchState: TextFieldState,
     onMenu: () -> Unit,
@@ -279,11 +363,21 @@ private fun SearchChrome(
     val palette = VoidThemePalette.current
     val capsule = remember { Capsule() }
     val searchFocus = remember { FocusRequester() }
+    val density = LocalDensity.current
+    val imeVisible = WindowInsets.ime.getBottom(density) > 0
+    val keyboardLift by animateDpAsState(
+        targetValue = if (imeVisible) 20.dp else 0.dp,
+        animationSpec = spring(dampingRatio = 0.9f, stiffness = 700f),
+        label = "keyboardLift",
+    )
 
     Row(
         modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
+            .then(
+                if (imeVisible) Modifier.padding(bottom = keyboardLift)
+                else Modifier.navigationBarsPadding(),
+            )
             .padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
