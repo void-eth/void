@@ -7,13 +7,10 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicTextField
@@ -38,11 +34,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
@@ -53,10 +47,10 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.shapes.Capsule
 import com.voidtoolkit.ui.components.AppRow
+import com.voidtoolkit.ui.components.LiquidGlass
 import com.voidtoolkit.ui.components.MenuIcon
 import com.voidtoolkit.ui.components.MenuSheet
 import com.voidtoolkit.ui.components.SearchIcon
-import com.voidtoolkit.ui.components.liquidGlass
 
 @Composable
 fun VoidScreen(vm: VoidViewModel = viewModel()) {
@@ -69,37 +63,35 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
 
     Box(Modifier.fillMaxSize()) {
 
-        // Only the wallpaper is captured as the glass backdrop.
+        // AMOLED wallpaper + the app list are the backdrop the glass refracts.
         Box(
             Modifier
                 .fillMaxSize()
                 .layerBackdrop(backdrop)
         ) {
             VoidBackground()
-        }
 
-        // Glass rows float over the wallpaper and refract it.
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = topInset + 90.dp,
-                bottom = bottomInset + 24.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            items(vm.visibleApps, key = { it.packageName }) { info ->
-                AppRow(
-                    info = info,
-                    inScope = scope.contains(info.packageName),
-                    backdrop = backdrop,
-                    onClick = { vm.onAppTapped(info) },
-                )
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = topInset + 86.dp,
+                    bottom = bottomInset + 24.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(vm.visibleApps, key = { it.packageName }) { info ->
+                    AppRow(
+                        info = info,
+                        inScope = scope.contains(info.packageName),
+                        onClick = { vm.onAppTapped(info) },
+                    )
+                }
             }
         }
 
-        TopBar(
+        SearchChrome(
             query = vm.query,
             onQuery = vm::onQuery,
             onMenu = { menuOpen = true },
@@ -127,7 +119,7 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
 }
 
 @Composable
-private fun TopBar(
+private fun SearchChrome(
     query: String,
     onQuery: (String) -> Unit,
     onMenu: () -> Unit,
@@ -135,61 +127,56 @@ private fun TopBar(
     modifier: Modifier = Modifier,
 ) {
     val capsule = remember { Capsule() }
-    Box(
+    Row(
         modifier
             .fillMaxWidth()
             .statusBarsPadding()
             .padding(horizontal = 14.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(58.dp)
-                .clip(capsule)
-                .liquidGlass(backdrop, capsule, tint = Color(0x26101018), blurRadius = 8.dp)
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        LiquidGlass(
+            backdrop = backdrop,
+            shape = capsule,
+            modifier = Modifier.size(56.dp),
+            tint = Color(0x14FFFFFF),
+            onClick = onMenu,
         ) {
-            Box(
+            MenuIcon(Modifier.align(Alignment.Center).size(20.dp), Color.White)
+        }
+
+        LiquidGlass(
+            backdrop = backdrop,
+            shape = capsule,
+            modifier = Modifier
+                .weight(1f)
+                .height(56.dp),
+            tint = Color(0x14FFFFFF),
+        ) {
+            Row(
                 Modifier
-                    .size(42.dp)
-                    .clip(capsule)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onMenu,
-                    ),
-                contentAlignment = Alignment.Center,
+                    .fillMaxSize()
+                    .padding(horizontal = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                MenuIcon(Modifier.size(20.dp), Color.White)
-            }
-
-            Spacer(Modifier.width(6.dp))
-
-            Box(Modifier.weight(1f)) {
-                if (query.isEmpty()) {
-                    Text(
-                        "Search apps",
-                        style = TextStyle(color = Color(0xCCFFFFFF), fontSize = 16.sp, shadow = topBarShadow),
+                Box(Modifier.weight(1f)) {
+                    if (query.isEmpty()) {
+                        Text("Search apps", color = Color(0xB3FFFFFF), fontSize = 16.sp)
+                    }
+                    BasicTextField(
+                        value = query,
+                        onValueChange = onQuery,
+                        singleLine = true,
+                        textStyle = TextStyle(color = Color.White, fontSize = 16.sp),
+                        cursorBrush = SolidColor(Color.White),
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                BasicTextField(
-                    value = query,
-                    onValueChange = onQuery,
-                    singleLine = true,
-                    textStyle = TextStyle(color = Color.White, fontSize = 16.sp, shadow = topBarShadow),
-                    cursorBrush = SolidColor(Color.White),
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                SearchIcon(Modifier.size(20.dp), Color(0xB3FFFFFF))
             }
-
-            SearchIcon(Modifier.size(20.dp), Color(0xCCFFFFFF))
-            Spacer(Modifier.width(12.dp))
         }
     }
 }
-
-private val topBarShadow = Shadow(Color(0x99000000), Offset(0f, 1f), 3f)
 
 @Composable
 private fun VoidBackground() {
@@ -198,26 +185,23 @@ private fun VoidBackground() {
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            tween(16000, easing = LinearEasing),
+            tween(18000, easing = LinearEasing),
             RepeatMode.Reverse,
         ),
         label = "phase",
     )
 
     Canvas(Modifier.fillMaxSize()) {
+        drawRect(Color(0xFF000000))
         val w = size.width
         val h = size.height
 
-        drawRect(
-            Brush.verticalGradient(listOf(Color(0xFF2B1D6E), Color(0xFF0E1746)))
-        )
-
-        fun blob(color: Color, fx: Float, fy: Float, fr: Float) {
+        fun glow(color: Color, fx: Float, fy: Float, fr: Float) {
             val center = Offset(w * fx, h * fy)
             val radius = w * fr
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(color, Color(0x00000000)),
+                    listOf(color, Color(0x00000000)),
                     center = center,
                     radius = radius,
                 ),
@@ -226,10 +210,8 @@ private fun VoidBackground() {
             )
         }
 
-        blob(Color(0xCC6D5BFF), 0.15f + 0.12f * phase, 0.12f, 0.85f)
-        blob(Color(0xBB22C9FF), 0.9f - 0.12f * phase, 0.1f + 0.08f * phase, 0.7f)
-        blob(Color(0xB3FF5FA2), 0.95f, 0.45f + 0.1f * phase, 0.65f)
-        blob(Color(0xB32BE0B0), 0.1f, 0.82f - 0.1f * phase, 0.75f)
-        blob(Color(0x99FFC24D), 0.7f + 0.1f * phase, 0.92f, 0.5f)
+        // Barely-there ambient so the glass has something to catch on pure black.
+        glow(Color(0x146D5BFF), 0.12f + 0.08f * phase, 0.08f, 0.8f)
+        glow(Color(0x1022C9FF), 0.9f - 0.08f * phase, 0.95f, 0.7f)
     }
 }

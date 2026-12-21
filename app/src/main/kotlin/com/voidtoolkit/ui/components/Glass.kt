@@ -1,20 +1,30 @@
 package com.voidtoolkit.ui.components
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.fastCoerceAtMost
+import androidx.compose.ui.util.lerp
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
 
-// Liquid-glass surface on the Kyant0 backdrop. Refracts (and optionally frosts)
-// whatever is drawn behind it through [shape], with the toolkit's edge highlight
-// and shadow. Lens needs API 33, blur needs API 31; both no-op below that.
+// Static liquid-glass surface (no interaction). Used for panels like the menu.
 fun Modifier.liquidGlass(
     backdrop: Backdrop,
     shape: Shape,
@@ -30,7 +40,66 @@ fun Modifier.liquidGlass(
         if (blurRadius > 0.dp) blur(blurRadius.toPx())
         lens(refractionHeight.toPx(), refractionAmount.toPx())
     },
-    onDrawSurface = {
-        if (tint.isSpecified) drawRect(tint)
-    },
+    onDrawSurface = { if (tint.isSpecified) drawRect(tint) },
 )
+
+// Interactive liquid-glass container. The whole surface squishes toward the
+// finger and shows a moving specular highlight, matching the iOS feel.
+@Composable
+fun LiquidGlass(
+    backdrop: Backdrop,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+    tint: Color = Color.Unspecified,
+    blurRadius: Dp = 2.dp,
+    refractionHeight: Dp = 12.dp,
+    refractionAmount: Dp = 24.dp,
+    onClick: (() -> Unit)? = null,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val highlight = remember(scope) { InteractiveHighlight(scope) }
+
+    Box(
+        modifier
+            .drawBackdrop(
+                backdrop = backdrop,
+                shape = { shape },
+                effects = {
+                    vibrancy()
+                    if (blurRadius > 0.dp) blur(blurRadius.toPx())
+                    lens(refractionHeight.toPx(), refractionAmount.toPx())
+                },
+                layerBlock = {
+                    val w = size.width
+                    val h = size.height
+                    val progress = highlight.pressProgress
+                    val scale = lerp(1f, 1f + 5f.dp.toPx() / h, progress)
+
+                    val maxOffset = size.minDimension
+                    val initialDerivative = 0.06f
+                    val off = highlight.offset
+                    translationX = maxOffset * kotlin.math.tanh(initialDerivative * off.x / maxOffset)
+                    translationY = maxOffset * kotlin.math.tanh(initialDerivative * off.y / maxOffset)
+
+                    val maxDragScale = 5f.dp.toPx() / h
+                    val angle = atan2(off.y, off.x)
+                    scaleX = scale + maxDragScale * abs(cos(angle) * off.x / size.maxDimension) *
+                        (w / h).fastCoerceAtMost(1f)
+                    scaleY = scale + maxDragScale * abs(sin(angle) * off.y / size.maxDimension) *
+                        (h / w).fastCoerceAtMost(1f)
+                },
+                onDrawSurface = { if (tint.isSpecified) drawRect(tint) },
+            )
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(interactionSource = null, indication = null, onClick = onClick)
+                } else {
+                    Modifier
+                },
+            )
+            .then(highlight.modifier)
+            .then(highlight.gestureModifier),
+        content = content,
+    )
+}

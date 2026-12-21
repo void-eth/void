@@ -128,9 +128,9 @@ private fun OptionRow(label: String, selected: Boolean, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
+            .bouncyClick(onClick)
             .clip(RoundedCornerShape(16.dp))
             .background(if (selected) Color(0x2E7C8CFF) else Color.Transparent)
-            .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 14.dp),
     ) {
         Text(

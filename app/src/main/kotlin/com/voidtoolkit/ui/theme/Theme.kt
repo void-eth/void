@@ -8,11 +8,11 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-// dark background, cool accents
+// AMOLED black with cool accents
 object VoidColors {
-    val Background = Color(0xFF0B0B0F)
-    val BackgroundTop = Color(0xFF161327)
-    val BackgroundBottom = Color(0xFF070A14)
+    val Background = Color(0xFF000000)
+    val BackgroundTop = Color(0xFF060608)
+    val BackgroundBottom = Color(0xFF000000)
     val Accent = Color(0xFF7C8CFF)
     val AccentSoft = Color(0xFFB7C0FF)
     val OnSurface = Color(0xFFECEEF7)
