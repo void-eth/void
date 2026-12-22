@@ -21,13 +21,40 @@ android {
         vectorDrawables { useSupportLibrary = true }
     }
 
+    // One shared key so every build, local or CI, installs over the last one.
+    // Set VOID_KEYSTORE (+ VOID_KEYSTORE_PASSWORD, VOID_KEY_ALIAS,
+    // VOID_KEY_PASSWORD) to sign release builds with a private key instead.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+        create("release") {
+            val keystore = System.getenv("VOID_KEYSTORE")
+            if (keystore.isNullOrBlank()) {
+                initWith(getByName("debug"))
+            } else {
+                storeFile = file(keystore)
+                storePassword = System.getenv("VOID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("VOID_KEY_ALIAS")
+                keyPassword = System.getenv("VOID_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
         release {
-            isMinifyEnabled = false
+            // Debug builds run Compose without optimizations and stutter.
+            // Install the release APK to judge smoothness.
+            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
