@@ -78,6 +78,7 @@ import com.voidtoolkit.ui.components.SearchIcon
 import com.voidtoolkit.ui.components.bouncyClick
 import com.voidtoolkit.ui.theme.InterFontFamily
 import com.voidtoolkit.ui.theme.VoidThemePalette
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -88,6 +89,8 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
     val backgroundBackdrop = rememberLayerBackdrop()
     val contentBackdrop = rememberLayerBackdrop()
     val scope by vm.scope.collectAsState()
+    var previousScope by remember { mutableStateOf(scope) }
+    var newestScopedPackage by remember { mutableStateOf<String?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val listState = rememberLazyListState()
@@ -119,7 +122,30 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
     }
     val searchHint = "Search ${filterLabel.lowercase()}"
     val controlsDescription = "Open app controls. Showing $filterLabel, sorted by $sortLabel"
-    val compactSearch = vm.query.isNotBlank() && vm.visibleApps.size <= 3
+    val orderedApps = remember(vm.visibleApps, scope, newestScopedPackage) {
+        vm.visibleApps.sortedBy { app ->
+            when {
+                app.packageName == newestScopedPackage && app.packageName in scope -> 0
+                app.packageName in scope -> 1
+                else -> 2
+            }
+        }
+    }
+    val compactSearch = vm.query.isNotBlank() && orderedApps.size <= 3
+
+    LaunchedEffect(scope) {
+        val added = scope - previousScope
+        if (added.isNotEmpty()) {
+            newestScopedPackage = added.first()
+            if (!compactSearch) {
+                delay(80)
+                listState.animateScrollToItem(0)
+            }
+        } else if (newestScopedPackage != null && newestScopedPackage !in scope) {
+            newestScopedPackage = null
+        }
+        previousScope = scope
+    }
 
     BackHandler(enabled = menuOpen) { menuOpen = false }
 
@@ -195,7 +221,7 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                         appCount = vm.filterAppCount,
                         appLabel = filterLabel,
                         scopeCount = scope.size,
-                        apps = vm.visibleApps,
+                        apps = orderedApps,
                         scope = scope,
                         query = vm.query,
                         onAppClick = { info ->
@@ -226,18 +252,19 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                                 scopeCount = scope.size,
                             )
                         }
-                        items(vm.visibleApps, key = { it.packageName }) { info ->
+                        items(orderedApps, key = { it.packageName }) { info ->
                             AppRow(
                                 info = info,
                                 inScope = scope.contains(info.packageName),
                                 backdrop = backgroundBackdrop,
+                                modifier = Modifier.animateItem(),
                                 onClick = {
                                     focusManager.clearFocus()
                                     vm.onAppTapped(info)
                                 },
                             )
                         }
-                        if (!vm.isLoading && vm.visibleApps.isEmpty()) {
+                        if (!vm.isLoading && orderedApps.isEmpty()) {
                             item(key = "empty") {
                                 EmptyApps(
                                     backdrop = backgroundBackdrop,
