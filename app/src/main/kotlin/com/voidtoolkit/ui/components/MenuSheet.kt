@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -84,6 +85,7 @@ fun MenuSheet(
     onDismiss: () -> Unit,
 ) {
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val palette = VoidThemePalette.current
     val closeFocus = remember { FocusRequester() }
 
@@ -141,6 +143,7 @@ fun MenuSheet(
                     .padding(
                         start = 18.dp,
                         end = 18.dp,
+                        top = topInset + 8.dp,
                         bottom = bottomInset + 78.dp,
                     ),
                 horizontalAlignment = Alignment.End,
@@ -165,6 +168,8 @@ fun MenuSheet(
 
                 Box(
                     Modifier
+                        // Shrinks to fit short or landscape screens; the list scrolls.
+                        .weight(1f, fill = false)
                         .fillMaxWidth()
                         .heightIn(max = 510.dp)
                         .semantics { paneTitle = "App controls" }

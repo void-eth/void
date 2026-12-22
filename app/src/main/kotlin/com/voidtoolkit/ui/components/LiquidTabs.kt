@@ -246,7 +246,7 @@ fun LiquidTabs(
                         lens(
                             10.dp.toPx() * progress,
                             14.dp.toPx() * progress,
-                            chromaticAberration = true,
+                            chromaticAberration = false,
                         )
                     },
                     highlight = {
