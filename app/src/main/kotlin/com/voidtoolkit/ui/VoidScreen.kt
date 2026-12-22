@@ -1,5 +1,6 @@
 package com.voidtoolkit.ui
 
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
@@ -45,6 +46,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -85,6 +88,7 @@ import com.voidtoolkit.ui.components.LiquidGlass
 import com.voidtoolkit.ui.components.MenuIcon
 import com.voidtoolkit.ui.components.MenuSheet
 import com.voidtoolkit.ui.components.SearchIcon
+import com.voidtoolkit.ui.components.appearAfterSearch
 import com.voidtoolkit.ui.components.bouncyClick
 import com.voidtoolkit.ui.theme.InterFontFamily
 import com.voidtoolkit.ui.theme.VoidThemePalette
@@ -115,11 +119,15 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
     val pullState = rememberPullToRefreshState()
     val refreshShape = remember { Capsule() }
     val searchState = rememberTextFieldState(initialText = vm.query)
+    var searchChangedAt by remember { mutableLongStateOf(0L) }
 
     LaunchedEffect(searchState, vm) {
         snapshotFlow { searchState.text.toString() }
             .distinctUntilChanged()
-            .collectLatest { vm.onQuery(it) }
+            .collectLatest {
+                if (it != vm.query) searchChangedAt = SystemClock.uptimeMillis()
+                vm.onQuery(it)
+            }
     }
 
     LaunchedEffect(vm.query, vm.filter, vm.sortOrder, vm.visibleApps.size) {
@@ -157,10 +165,15 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
     // Slide rows only when scoping reorders the same set of apps. Typing or
     // switching filters swaps the set, and animating that made old and new
     // rows fade over each other on every keystroke.
+    // Search changes slide the rows that stay, too; new rows fade in on
+    // their own (appearAfterSearch) and removed rows leave at once.
     val lastAppSet = remember { arrayOfNulls<Set<String>>(1) }
+    val lastQuery = remember { arrayOf(vm.query) }
     val animateReorder = remember(orderedApps) {
         val keys = orderedApps.mapTo(HashSet()) { it.packageName }
-        (keys == lastAppSet[0]).also { lastAppSet[0] = keys }
+        val queryChanged = vm.query != lastQuery[0]
+        lastQuery[0] = vm.query
+        (keys == lastAppSet[0] || queryChanged).also { lastAppSet[0] = keys }
     }
     val compactSearch = vm.query.isNotBlank() && orderedApps.size <= 3
 
@@ -245,6 +258,7 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                         apps = orderedApps,
                         scope = scope,
                         query = vm.query,
+                        searchChangedAt = searchChangedAt,
                         onAppClick = { info ->
                             focusManager.clearFocus()
                             vm.onAppTapped(info)
@@ -276,11 +290,13 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                             AppRow(
                                 info = info,
                                 inScope = scope.contains(info.packageName),
-                                modifier = Modifier.animateItem(
-                                    fadeInSpec = null,
-                                    placementSpec = if (animateReorder) RowMoveSpec else null,
-                                    fadeOutSpec = null,
-                                ),
+                                modifier = Modifier
+                                    .animateItem(
+                                        fadeInSpec = null,
+                                        placementSpec = if (animateReorder) RowMoveSpec else null,
+                                        fadeOutSpec = null,
+                                    )
+                                    .appearAfterSearch(searchChangedAt),
                                 onClick = {
                                     focusManager.clearFocus()
                                     vm.onAppTapped(info)
@@ -348,6 +364,7 @@ private fun SearchResultsLayout(
     apps: List<AppInfo>,
     scope: Set<String>,
     query: String,
+    searchChangedAt: Long,
     onAppClick: (AppInfo) -> Unit,
     onClearSearch: () -> Unit,
 ) {
@@ -370,7 +387,7 @@ private fun SearchResultsLayout(
                 appLabel = appLabel,
                 scopeCount = scopeCount,
             )
-            SearchResults(apps, scope, query, onAppClick, onClearSearch)
+            SearchResults(apps, scope, query, searchChangedAt, onAppClick, onClearSearch)
         },
     ) { measurables, constraints ->
         val loose = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
@@ -392,6 +409,7 @@ private fun SearchResults(
     apps: List<AppInfo>,
     scope: Set<String>,
     query: String,
+    searchChangedAt: Long,
     onAppClick: (AppInfo) -> Unit,
     onClearSearch: () -> Unit,
 ) {
@@ -408,12 +426,20 @@ private fun SearchResults(
                 .padding(bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            apps.forEach { info ->
-                AppRow(
-                    info = info,
-                    inScope = scope.contains(info.packageName),
-                    onClick = { onAppClick(info) },
-                )
+            // Rows rise from the search bar, nearest one first.
+            apps.forEachIndexed { index, info ->
+                key(info.packageName) {
+                    AppRow(
+                        info = info,
+                        inScope = scope.contains(info.packageName),
+                        modifier = Modifier.appearAfterSearch(
+                            changedAt = searchChangedAt,
+                            delayMillis = (apps.size - 1 - index) * 30,
+                            rise = 16.dp,
+                        ),
+                        onClick = { onAppClick(info) },
+                    )
+                }
             }
         }
     }
