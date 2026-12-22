@@ -62,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Shape
@@ -482,6 +483,11 @@ private fun SearchChrome(
     val palette = VoidThemePalette.current
     val capsule = remember { Capsule() }
     val searchFocus = remember { FocusRequester() }
+    // While editing, the bar keeps its press glow but does not squish or
+    // follow the finger. Android places the cursor and selection handles at
+    // the exact bottom edge of the text, and the fractional scale from the
+    // squish flipped them in and out of view every frame.
+    var editing by remember { mutableStateOf(false) }
 
     Row(
         modifier
@@ -503,6 +509,7 @@ private fun SearchChrome(
             refractionHeight = 9.dp,
             refractionAmount = 14.dp,
             isInteractive = true,
+            motionScale = if (editing) 0f else 1f,
         ) {
             Row(
                 Modifier
@@ -563,6 +570,7 @@ private fun SearchChrome(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .focusRequester(searchFocus)
+                                .onFocusChanged { editing = it.isFocused }
                                 .semantics { contentDescription = searchHint },
                         )
                     }
