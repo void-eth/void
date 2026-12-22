@@ -479,6 +479,23 @@ private fun SearchChrome(
     val palette = VoidThemePalette.current
     val capsule = remember { Capsule() }
     val searchFocus = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    val density = LocalDensity.current
+    val ime = WindowInsets.ime
+
+    // Closing the keyboard (back gesture, hide key, Done) ends editing, like
+    // iOS. Otherwise the field kept focus with no keyboard: the cursor kept
+    // blinking (redrawing the blurred bar twice a second), and the next tap
+    // reconnected the keyboard to a live field, which made the cursor flicker.
+    LaunchedEffect(ime, density) {
+        var wasOpen = false
+        snapshotFlow { ime.getBottom(density) > 0 }
+            .distinctUntilChanged()
+            .collect { open ->
+                if (wasOpen && !open) focusManager.clearFocus()
+                wasOpen = open
+            }
+    }
 
     Row(
         modifier
