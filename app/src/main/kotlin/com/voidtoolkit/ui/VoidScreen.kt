@@ -33,6 +33,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -45,6 +47,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -479,23 +482,6 @@ private fun SearchChrome(
     val palette = VoidThemePalette.current
     val capsule = remember { Capsule() }
     val searchFocus = remember { FocusRequester() }
-    val focusManager = LocalFocusManager.current
-    val density = LocalDensity.current
-    val ime = WindowInsets.ime
-
-    // Closing the keyboard (back gesture, hide key, Done) ends editing, like
-    // iOS. Otherwise the field kept focus with no keyboard: the cursor kept
-    // blinking (redrawing the blurred bar twice a second), and the next tap
-    // reconnected the keyboard to a live field, which made the cursor flicker.
-    LaunchedEffect(ime, density) {
-        var wasOpen = false
-        snapshotFlow { ime.getBottom(density) > 0 }
-            .distinctUntilChanged()
-            .collect { open ->
-                if (wasOpen && !open) focusManager.clearFocus()
-                wasOpen = open
-            }
-    }
 
     Row(
         modifier
@@ -549,21 +535,37 @@ private fun SearchChrome(
                             modifier = Modifier.clearAndSetSemantics { },
                         )
                     }
-                    BasicTextField(
-                        state = searchState,
-                        lineLimits = TextFieldLineLimits.SingleLine,
-                        textStyle = TextStyle(
-                            color = palette.textPrimary,
-                            fontSize = 16.sp,
-                            fontFamily = InterFontFamily,
-                            letterSpacing = 0.sp,
-                        ),
-                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .focusRequester(searchFocus)
-                            .semantics { contentDescription = searchHint },
-                    )
+                    // Android shows a drop handle under the cursor when you tap
+                    // a field that has text. It is a popup that chases the bar
+                    // while the keyboard slides in, so it flickered on and off
+                    // for about half a second. Hide it while the cursor is just a
+                    // caret (like iOS); handles still show for a real selection.
+                    val selectionColors = LocalTextSelectionColors.current
+                    val caretOnly = searchState.selection.collapsed
+                    val fieldSelectionColors = remember(selectionColors, caretOnly) {
+                        if (caretOnly) {
+                            TextSelectionColors(Color.Transparent, selectionColors.backgroundColor)
+                        } else {
+                            selectionColors
+                        }
+                    }
+                    CompositionLocalProvider(LocalTextSelectionColors provides fieldSelectionColors) {
+                        BasicTextField(
+                            state = searchState,
+                            lineLimits = TextFieldLineLimits.SingleLine,
+                            textStyle = TextStyle(
+                                color = palette.textPrimary,
+                                fontSize = 16.sp,
+                                fontFamily = InterFontFamily,
+                                letterSpacing = 0.sp,
+                            ),
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .focusRequester(searchFocus)
+                                .semantics { contentDescription = searchHint },
+                        )
+                    }
                 }
                 if (searchState.text.isNotEmpty()) {
                     Box(
