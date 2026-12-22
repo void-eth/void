@@ -92,6 +92,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 
+// Distance from the bottom inset to the top edge of the search bar glass
+// (56dp bar plus its 10dp bottom padding).
+private val SearchBarTop = 66.dp
+
 private val RowMoveSpec = spring(
     stiffness = Spring.StiffnessMediumLow,
     visibilityThreshold = IntOffset.VisibilityThreshold,
@@ -348,15 +352,16 @@ private fun SearchResultsLayout(
     onClearSearch: () -> Unit,
 ) {
     // Header pinned to the top, results pinned just above the search bar.
-    // When the keyboard leaves too little room, the results keep their full
-    // size and the header slides up under the status bar instead.
+    // When the keyboard leaves too little room, the gap above the search bar
+    // shrinks first (down to the 8dp row gap), so the header stays in place.
+    // Only a very short screen pushes the header up.
     Layout(
         modifier = modifier
             .padding(
                 start = 16.dp,
                 end = 16.dp,
                 top = topInset + 8.dp,
-                bottom = bottomInset + 92.dp,
+                bottom = bottomInset + SearchBarTop,
             )
             .clipToBounds(),
         content = {
@@ -372,8 +377,10 @@ private fun SearchResultsLayout(
         val header = measurables[0].measure(loose)
         val results = measurables[1].measure(loose)
         val height = constraints.maxHeight
+        val preferredBottom = height - (92.dp - SearchBarTop).roundToPx()
+        val contentBottom = (header.height + results.height).coerceIn(preferredBottom, height)
         layout(constraints.maxWidth, height) {
-            val resultsY = height - results.height
+            val resultsY = contentBottom - results.height
             header.placeRelative(0, minOf(0, resultsY - header.height))
             results.placeRelative(0, resultsY)
         }
