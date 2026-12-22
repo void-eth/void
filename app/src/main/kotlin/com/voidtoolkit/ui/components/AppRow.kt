@@ -1,6 +1,5 @@
 package com.voidtoolkit.ui.components
 
-import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -18,13 +17,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -32,10 +33,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.graphics.drawable.toBitmap
-import com.kyant.backdrop.Backdrop
 import com.kyant.shapes.RoundedRectangle
 import com.voidtoolkit.data.AppInfo
+import com.voidtoolkit.data.IconCache
 import com.voidtoolkit.ui.theme.VoidPalette
 import com.voidtoolkit.ui.theme.VoidThemePalette
 
@@ -43,7 +43,6 @@ import com.voidtoolkit.ui.theme.VoidThemePalette
 fun AppRow(
     info: AppInfo,
     inScope: Boolean,
-    backdrop: Backdrop,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -52,7 +51,7 @@ fun AppRow(
     val tint = if (inScope) palette.scopeOn.copy(alpha = 0.14f) else palette.rowTint
 
     LiquidGlass(
-        backdrop = backdrop,
+        backdrop = null,
         shape = shape,
         modifier = modifier
             .semantics {
@@ -61,9 +60,6 @@ fun AppRow(
             .fillMaxWidth()
             .heightIn(min = 76.dp),
         tint = tint,
-        blurRadius = 3.dp,
-        refractionHeight = 14.dp,
-        refractionAmount = 28.dp,
         onClick = onClick,
         onClickLabel = if (inScope) "Remove from LSPosed scope" else "Request LSPosed scope",
     ) {
@@ -74,7 +70,7 @@ fun AppRow(
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AppIcon(info.icon, Modifier.size(48.dp))
+            AppIcon(info.packageName, Modifier.size(48.dp))
             Spacer(Modifier.width(14.dp))
             Column(
                 modifier = Modifier.weight(1f),
@@ -150,25 +146,25 @@ private fun ScopeBadge(
 }
 
 @Composable
-fun AppIcon(drawable: Drawable?, modifier: Modifier = Modifier) {
-    val bitmap = remember(drawable) {
-        runCatching { drawable?.toBitmap(96, 96)?.asImageBitmap() }.getOrNull()
+fun AppIcon(packageName: String, modifier: Modifier = Modifier) {
+    val pm = LocalContext.current.packageManager
+    val sizePx = with(LocalDensity.current) { 48.dp.roundToPx() }
+    val bitmap by produceState(IconCache.peek(packageName, sizePx), packageName, sizePx) {
+        value = IconCache.load(pm, packageName, sizePx)
     }
-    if (bitmap != null) {
+    val iconShape = RoundedCornerShape(13.dp)
+    val icon = bitmap
+    if (icon != null) {
         Image(
-            bitmap = bitmap,
+            bitmap = icon,
             contentDescription = null,
-            modifier = modifier.clip(RoundedCornerShape(13.dp)),
+            modifier = modifier.clip(iconShape),
         )
     } else {
         Box(
             modifier
-                .clip(RoundedCornerShape(13.dp))
-                .background(
-                    Brush.linearGradient(
-                        listOf(Color(0xFF2A2F55), Color(0xFF14182E)),
-                    ),
-                ),
+                .clip(iconShape)
+                .background(VoidThemePalette.current.divider),
         )
     }
 }

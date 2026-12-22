@@ -73,7 +73,7 @@ class VoidViewModel(app: Application) : AndroidViewModel(app) {
             val startedAt = SystemClock.elapsedRealtime()
             if (initial) isLoading = true else isRefreshing = true
             try {
-                allApps = repo.load(forceReload = true)
+                allApps = repo.load()
             } catch (error: Exception) {
                 Log.e(TAG, "Failed to load installed apps", error)
             } finally {

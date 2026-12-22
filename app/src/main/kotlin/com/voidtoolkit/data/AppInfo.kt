@@ -1,13 +1,12 @@
 package com.voidtoolkit.data
 
-import android.graphics.drawable.Drawable
-
-/** One installed application the list can show. */
+/** One installed application the list can show. Icons load on demand. */
 data class AppInfo(
     val packageName: String,
     val label: String,
-    val icon: Drawable?,
     val isSystem: Boolean,
     val firstInstallTime: Long,
-    val lastUpdateTime: Long,
-)
+) {
+    // Precomputed so sorting by name does not allocate on every comparison.
+    val sortName: String = label.lowercase()
+}

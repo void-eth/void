@@ -57,6 +57,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -86,7 +87,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 @Composable
 fun VoidScreen(vm: VoidViewModel = viewModel()) {
     val palette = VoidThemePalette.current
-    val backgroundBackdrop = rememberLayerBackdrop()
     val contentBackdrop = rememberLayerBackdrop()
     val scope by vm.scope.collectAsState()
     var previousScope by remember { mutableStateOf(scope) }
@@ -151,21 +151,15 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
 
     Box(Modifier.fillMaxSize()) {
 
-        // Two captures prevent glass surfaces from sampling themselves.
-        // Rows sample the AMOLED background. Chrome samples background + rows.
+        // The bottom chrome and the menu sample this capture of the page.
+        // Surfaces inside it sit on the flat background and draw no backdrop.
         Box(
             Modifier
                 .fillMaxSize()
                 .layerBackdrop(contentBackdrop)
                 .then(if (menuOpen) Modifier.clearAndSetSemantics { } else Modifier),
         ) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .layerBackdrop(backgroundBackdrop),
-            ) {
-                VoidBackground()
-            }
+            VoidBackground()
 
             PullToRefreshBox(
                 isRefreshing = vm.isRefreshing,
@@ -183,13 +177,10 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                         elevation = 0.dp,
                     ) {
                         LiquidGlass(
-                            backdrop = backgroundBackdrop,
+                            backdrop = null,
                             shape = refreshShape,
                             modifier = Modifier.fillMaxSize(),
                             tint = palette.itemTint,
-                            blurRadius = 8.dp,
-                            refractionHeight = 8.dp,
-                            refractionAmount = 14.dp,
                             isInteractive = false,
                         ) {
                             if (vm.isRefreshing) {
@@ -215,7 +206,6 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                 if (compactSearch) {
                     SearchResultsLayout(
                         modifier = Modifier.fillMaxSize(),
-                        backdrop = backgroundBackdrop,
                         topInset = topInset,
                         bottomInset = bottomInset,
                         appCount = vm.filterAppCount,
@@ -246,7 +236,6 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                     ) {
                         item(key = "header") {
                             AppListHeader(
-                                backdrop = backgroundBackdrop,
                                 appCount = vm.filterAppCount,
                                 appLabel = filterLabel,
                                 scopeCount = scope.size,
@@ -256,7 +245,6 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                             AppRow(
                                 info = info,
                                 inScope = scope.contains(info.packageName),
-                                backdrop = backgroundBackdrop,
                                 modifier = Modifier.animateItem(),
                                 onClick = {
                                     focusManager.clearFocus()
@@ -267,7 +255,6 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                         if (!vm.isLoading && orderedApps.isEmpty()) {
                             item(key = "empty") {
                                 EmptyApps(
-                                    backdrop = backgroundBackdrop,
                                     query = vm.query,
                                     actionLabel = "Show all apps",
                                     onAction = { vm.updateFilter(AppFilter.ALL_APPS) },
@@ -318,7 +305,6 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
 @Composable
 private fun SearchResultsLayout(
     modifier: Modifier,
-    backdrop: Backdrop,
     topInset: Dp,
     bottomInset: Dp,
     appCount: Int,
@@ -339,7 +325,6 @@ private fun SearchResultsLayout(
         ),
     ) {
         AppListHeader(
-            backdrop = backdrop,
             appCount = appCount,
             appLabel = appLabel,
             scopeCount = scopeCount,
@@ -352,7 +337,6 @@ private fun SearchResultsLayout(
         ) {
             if (apps.isEmpty()) {
                 EmptyApps(
-                    backdrop = backdrop,
                     query = query,
                     actionLabel = "Clear search",
                     onAction = onClearSearch,
@@ -368,7 +352,6 @@ private fun SearchResultsLayout(
                         AppRow(
                             info = info,
                             inScope = scope.contains(info.packageName),
-                            backdrop = backdrop,
                             onClick = { onAppClick(info) },
                         )
                     }
@@ -507,7 +490,6 @@ private fun SearchChrome(
 
 @Composable
 private fun AppListHeader(
-    backdrop: Backdrop,
     appCount: Int,
     appLabel: String,
     scopeCount: Int,
@@ -525,20 +507,18 @@ private fun AppListHeader(
             color = palette.textPrimary,
             fontSize = 34.sp,
             lineHeight = 40.sp,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            fontWeight = FontWeight.Bold,
         )
         Row(
             modifier = Modifier.padding(top = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             HomeStatCard(
-                backdrop = backdrop,
                 shape = cardShape,
                 value = appCount,
                 label = appLabel,
             )
             HomeStatCard(
-                backdrop = backdrop,
                 shape = cardShape,
                 value = scopeCount,
                 label = "Scoped",
@@ -549,22 +529,18 @@ private fun AppListHeader(
 
 @Composable
 private fun HomeStatCard(
-    backdrop: Backdrop,
     shape: Shape,
     value: Int,
     label: String,
 ) {
     val palette = VoidThemePalette.current
     LiquidGlass(
-        backdrop = backdrop,
+        backdrop = null,
         shape = shape,
         modifier = Modifier
             .width(118.dp)
             .height(88.dp),
         tint = palette.rowTint,
-        blurRadius = 6.dp,
-        refractionHeight = 14.dp,
-        refractionAmount = 26.dp,
         isInteractive = true,
     ) {
         Column(
@@ -578,7 +554,7 @@ private fun HomeStatCard(
                 color = palette.textPrimary,
                 fontSize = 27.sp,
                 lineHeight = 30.sp,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                fontWeight = FontWeight.SemiBold,
             )
             Text(
                 text = label,
@@ -593,7 +569,6 @@ private fun HomeStatCard(
 
 @Composable
 private fun EmptyApps(
-    backdrop: Backdrop,
     query: String,
     actionLabel: String,
     onAction: () -> Unit,
@@ -612,7 +587,7 @@ private fun EmptyApps(
             text = if (query.isBlank()) "No apps in this view" else "No apps found",
             color = palette.textPrimary,
             fontSize = 17.sp,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            fontWeight = FontWeight.SemiBold,
         )
         Text(
             text = if (query.isBlank()) "This filter has no matching apps" else "Try a different name or package",
@@ -621,16 +596,13 @@ private fun EmptyApps(
             modifier = Modifier.padding(top = 5.dp),
         )
         LiquidGlass(
-            backdrop = backdrop,
+            backdrop = null,
             shape = actionShape,
             modifier = Modifier
                 .padding(top = 14.dp)
                 .widthIn(min = 124.dp)
                 .height(44.dp),
             tint = palette.rowTint,
-            blurRadius = 6.dp,
-            refractionHeight = 10.dp,
-            refractionAmount = 18.dp,
             onClick = onAction,
             onClickLabel = actionLabel,
         ) {
@@ -638,7 +610,7 @@ private fun EmptyApps(
                 text = actionLabel,
                 color = palette.textPrimary,
                 fontSize = 13.sp,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(horizontal = 18.dp),
             )
         }
