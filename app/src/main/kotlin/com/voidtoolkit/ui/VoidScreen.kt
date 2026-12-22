@@ -8,6 +8,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -30,6 +31,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
@@ -55,7 +58,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -99,6 +101,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 // Distance from the bottom inset to the top edge of the search bar glass
 // (56dp bar plus its 10dp bottom padding).
 private val SearchBarTop = 66.dp
+
+// Gap between app rows, shared by the full list and short search results.
+private val RowGap = 12.dp
 
 private val RowMoveSpec = spring(
     stiffness = Spring.StiffnessMediumLow,
@@ -277,7 +282,7 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                             top = topInset + 8.dp,
                             bottom = bottomInset + 92.dp,
                         ),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(RowGap),
                     ) {
                         item(key = "header") {
                             AppListHeader(
@@ -368,38 +373,40 @@ private fun SearchResultsLayout(
     onAppClick: (AppInfo) -> Unit,
     onClearSearch: () -> Unit,
 ) {
-    // Header pinned to the top, results pinned just above the search bar.
-    // When the keyboard leaves too little room, the gap above the search bar
-    // shrinks first (down to the 8dp row gap), so the header stays in place.
-    // Only a very short screen pushes the header up.
-    Layout(
-        modifier = modifier
-            .padding(
-                start = 16.dp,
-                end = 16.dp,
-                top = topInset + 8.dp,
-                bottom = bottomInset + SearchBarTop,
-            )
-            .clipToBounds(),
-        content = {
-            AppListHeader(
-                appCount = appCount,
-                appLabel = appLabel,
-                scopeCount = scopeCount,
-            )
-            SearchResults(apps, scope, query, searchChangedAt, onAppClick, onClearSearch)
-        },
-    ) { measurables, constraints ->
-        val loose = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
-        val header = measurables[0].measure(loose)
-        val results = measurables[1].measure(loose)
-        val height = constraints.maxHeight
-        val preferredBottom = height - (92.dp - SearchBarTop).roundToPx()
-        val contentBottom = (header.height + results.height).coerceIn(preferredBottom, height)
-        layout(constraints.maxWidth, height) {
-            val resultsY = contentBottom - results.height
-            header.placeRelative(0, minOf(0, resultsY - header.height))
-            results.placeRelative(0, resultsY)
+    // Header pinned to the top, results pinned just above the search bar,
+    // with the same gaps as the full list. When the keyboard leaves too
+    // little room, the gap above the search bar shrinks first. If it still
+    // does not fit, the page lays out like the full list and scrolls.
+    BoxWithConstraints(modifier) {
+        val viewport = constraints.maxHeight
+        Layout(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = topInset + 8.dp),
+            content = {
+                AppListHeader(
+                    appCount = appCount,
+                    appLabel = appLabel,
+                    scopeCount = scopeCount,
+                )
+                SearchResults(apps, scope, query, searchChangedAt, onAppClick, onClearSearch)
+            },
+        ) { measurables, constraints ->
+            val loose = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+            val header = measurables[0].measure(loose)
+            val results = measurables[1].measure(loose)
+            // Room between the top padding and the search bar glass.
+            val room = viewport - (topInset + 8.dp + bottomInset + SearchBarTop).roundToPx()
+            val spareAboveBar = (92.dp - SearchBarTop).roundToPx()
+            val needed = header.height + RowGap.roundToPx() + results.height
+            val fits = needed <= room
+            val contentBottom = if (fits) needed.coerceAtLeast(room - spareAboveBar) else needed
+            val height = if (fits) room else needed + (bottomInset + 92.dp).roundToPx()
+            layout(constraints.maxWidth, height) {
+                header.placeRelative(0, 0)
+                results.placeRelative(0, contentBottom - results.height)
+            }
         }
     }
 }
@@ -424,7 +431,7 @@ private fun SearchResults(
             Modifier
                 .fillMaxWidth()
                 .padding(bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(RowGap),
         ) {
             // Rows rise from the search bar, nearest one first.
             apps.forEachIndexed { index, info ->
