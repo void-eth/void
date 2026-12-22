@@ -8,7 +8,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -63,6 +62,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -71,7 +71,9 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -142,10 +144,13 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     // The list already sits above the keyboard (imePadding), and the keyboard
     // covers the nav bar, so only count the nav bar while the keyboard is hidden.
-    val bottomInset = WindowInsets.navigationBars
-        .exclude(WindowInsets.ime)
-        .asPaddingValues()
-        .calculateBottomPadding()
+    // Read during layout only: reading it here recomposed the whole screen on
+    // every frame of the keyboard animation.
+    val bottomInsets = WindowInsets.navigationBars.exclude(WindowInsets.ime)
+    val density = LocalDensity.current
+    val listPadding = remember(topInset, bottomInsets, density) {
+        ListPadding(topInset + 8.dp, bottomInsets, density)
+    }
     val filterLabel = when (vm.filter) {
         AppFilter.USER_APPS -> "User apps"
         AppFilter.SYSTEM_APPS -> "System apps"
@@ -256,7 +261,7 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                     SearchResultsLayout(
                         modifier = Modifier.fillMaxSize(),
                         topInset = topInset,
-                        bottomInset = bottomInset,
+                        bottomInsets = bottomInsets,
                         appCount = vm.filterAppCount,
                         appLabel = filterLabel,
                         scopeCount = scope.size,
@@ -276,12 +281,8 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = topInset + 8.dp,
-                            bottom = bottomInset + 92.dp,
-                        ),
+                        contentPadding = listPadding,
+
                         verticalArrangement = Arrangement.spacedBy(RowGap),
                     ) {
                         item(key = "header") {
@@ -358,11 +359,24 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
     }
 }
 
+/** List padding whose bottom inset is read during layout, not composition. */
+private class ListPadding(
+    private val top: Dp,
+    private val bottomInsets: WindowInsets,
+    private val density: Density,
+) : PaddingValues {
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection) = 16.dp
+    override fun calculateRightPadding(layoutDirection: LayoutDirection) = 16.dp
+    override fun calculateTopPadding() = top
+    override fun calculateBottomPadding() =
+        with(density) { bottomInsets.getBottom(this).toDp() } + 92.dp
+}
+
 @Composable
 private fun SearchResultsLayout(
     modifier: Modifier,
     topInset: Dp,
-    bottomInset: Dp,
+    bottomInsets: WindowInsets,
     appCount: Int,
     appLabel: String,
     scopeCount: Int,
@@ -377,36 +391,36 @@ private fun SearchResultsLayout(
     // with the same gaps as the full list. When the keyboard leaves too
     // little room, the gap above the search bar shrinks first. If it still
     // does not fit, the page lays out like the full list and scrolls.
-    BoxWithConstraints(modifier) {
-        val viewport = constraints.maxHeight
-        Layout(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, top = topInset + 8.dp),
-            content = {
-                AppListHeader(
-                    appCount = appCount,
-                    appLabel = appLabel,
-                    scopeCount = scopeCount,
-                )
-                SearchResults(apps, scope, query, searchChangedAt, onAppClick, onClearSearch)
-            },
-        ) { measurables, constraints ->
-            val loose = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
-            val header = measurables[0].measure(loose)
-            val results = measurables[1].measure(loose)
-            // Room between the top padding and the search bar glass.
-            val room = viewport - (topInset + 8.dp + bottomInset + SearchBarTop).roundToPx()
-            val spareAboveBar = (92.dp - SearchBarTop).roundToPx()
-            val needed = header.height + RowGap.roundToPx() + results.height
-            val fits = needed <= room
-            val contentBottom = if (fits) needed.coerceAtLeast(room - spareAboveBar) else needed
-            val height = if (fits) room else needed + (bottomInset + 92.dp).roundToPx()
-            layout(constraints.maxWidth, height) {
-                header.placeRelative(0, 0)
-                results.placeRelative(0, contentBottom - results.height)
-            }
+    // The caller fills the screen, and verticalScroll passes that height on
+    // as minHeight, so the viewport is known here without a subcomposition
+    // that would rerun on every frame of the keyboard animation.
+    Layout(
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(start = 16.dp, end = 16.dp, top = topInset + 8.dp),
+        content = {
+            AppListHeader(
+                appCount = appCount,
+                appLabel = appLabel,
+                scopeCount = scopeCount,
+            )
+            SearchResults(apps, scope, query, searchChangedAt, onAppClick, onClearSearch)
+        },
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+        val header = measurables[0].measure(loose)
+        val results = measurables[1].measure(loose)
+        // Room between the top padding and the search bar glass.
+        val bottomInset = bottomInsets.getBottom(this)
+        val room = constraints.minHeight - bottomInset - SearchBarTop.roundToPx()
+        val spareAboveBar = (92.dp - SearchBarTop).roundToPx()
+        val needed = header.height + RowGap.roundToPx() + results.height
+        val fits = needed <= room
+        val contentBottom = if (fits) needed.coerceAtLeast(room - spareAboveBar) else needed
+        val height = if (fits) room else needed + bottomInset + 92.dp.roundToPx()
+        layout(constraints.maxWidth, height.coerceAtLeast(constraints.minHeight)) {
+            header.placeRelative(0, 0)
+            results.placeRelative(0, contentBottom - results.height)
         }
     }
 }
