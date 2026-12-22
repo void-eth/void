@@ -1,6 +1,9 @@
 package com.voidtoolkit.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,6 +12,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -47,6 +52,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -56,9 +62,12 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -82,6 +91,11 @@ import com.voidtoolkit.ui.theme.VoidThemePalette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+
+private val RowMoveSpec = spring(
+    stiffness = Spring.StiffnessMediumLow,
+    visibilityThreshold = IntOffset.VisibilityThreshold,
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -109,7 +123,12 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
     }
 
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    // The list already sits above the keyboard (imePadding), and the keyboard
+    // covers the nav bar, so only count the nav bar while the keyboard is hidden.
+    val bottomInset = WindowInsets.navigationBars
+        .exclude(WindowInsets.ime)
+        .asPaddingValues()
+        .calculateBottomPadding()
     val filterLabel = when (vm.filter) {
         AppFilter.USER_APPS -> "User apps"
         AppFilter.SYSTEM_APPS -> "System apps"
@@ -130,6 +149,14 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                 else -> 2
             }
         }
+    }
+    // Slide rows only when scoping reorders the same set of apps. Typing or
+    // switching filters swaps the set, and animating that made old and new
+    // rows fade over each other on every keystroke.
+    val lastAppSet = remember { arrayOfNulls<Set<String>>(1) }
+    val animateReorder = remember(orderedApps) {
+        val keys = orderedApps.mapTo(HashSet()) { it.packageName }
+        (keys == lastAppSet[0]).also { lastAppSet[0] = keys }
     }
     val compactSearch = vm.query.isNotBlank() && orderedApps.size <= 3
 
@@ -245,7 +272,11 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                             AppRow(
                                 info = info,
                                 inScope = scope.contains(info.packageName),
-                                modifier = Modifier.animateItem(),
+                                modifier = Modifier.animateItem(
+                                    fadeInSpec = null,
+                                    placementSpec = if (animateReorder) RowMoveSpec else null,
+                                    fadeOutSpec = null,
+                                ),
                                 onClick = {
                                     focusManager.clearFocus()
                                     vm.onAppTapped(info)
@@ -316,46 +347,66 @@ private fun SearchResultsLayout(
     onAppClick: (AppInfo) -> Unit,
     onClearSearch: () -> Unit,
 ) {
-    Column(
-        modifier.padding(
-            start = 16.dp,
-            end = 16.dp,
-            top = topInset + 8.dp,
-            bottom = bottomInset + 92.dp,
-        ),
-    ) {
-        AppListHeader(
-            appCount = appCount,
-            appLabel = appLabel,
-            scopeCount = scopeCount,
+    // Header pinned to the top, results pinned just above the search bar.
+    // When the keyboard leaves too little room, the results keep their full
+    // size and the header slides up under the status bar instead.
+    Layout(
+        modifier = modifier
+            .padding(
+                start = 16.dp,
+                end = 16.dp,
+                top = topInset + 8.dp,
+                bottom = bottomInset + 92.dp,
+            )
+            .clipToBounds(),
+        content = {
+            AppListHeader(
+                appCount = appCount,
+                appLabel = appLabel,
+                scopeCount = scopeCount,
+            )
+            SearchResults(apps, scope, query, onAppClick, onClearSearch)
+        },
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+        val header = measurables[0].measure(loose)
+        val results = measurables[1].measure(loose)
+        val height = constraints.maxHeight
+        layout(constraints.maxWidth, height) {
+            val resultsY = height - results.height
+            header.placeRelative(0, minOf(0, resultsY - header.height))
+            results.placeRelative(0, resultsY)
+        }
+    }
+}
+
+@Composable
+private fun SearchResults(
+    apps: List<AppInfo>,
+    scope: Set<String>,
+    query: String,
+    onAppClick: (AppInfo) -> Unit,
+    onClearSearch: () -> Unit,
+) {
+    if (apps.isEmpty()) {
+        EmptyApps(
+            query = query,
+            actionLabel = "Clear search",
+            onAction = onClearSearch,
         )
-        Box(
+    } else {
+        Column(
             Modifier
                 .fillMaxWidth()
-                .weight(1f),
-            contentAlignment = Alignment.BottomCenter,
+                .padding(bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (apps.isEmpty()) {
-                EmptyApps(
-                    query = query,
-                    actionLabel = "Clear search",
-                    onAction = onClearSearch,
+            apps.forEach { info ->
+                AppRow(
+                    info = info,
+                    inScope = scope.contains(info.packageName),
+                    onClick = { onAppClick(info) },
                 )
-            } else {
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    apps.forEach { info ->
-                        AppRow(
-                            info = info,
-                            inScope = scope.contains(info.packageName),
-                            onClick = { onAppClick(info) },
-                        )
-                    }
-                }
             }
         }
     }
