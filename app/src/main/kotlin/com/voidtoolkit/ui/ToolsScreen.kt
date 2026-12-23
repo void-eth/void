@@ -22,12 +22,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +37,7 @@ import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.rememberCanvasBackdrop
 import com.kyant.shapes.Capsule
 import com.kyant.shapes.RoundedRectangle
+import com.voidtoolkit.scope.ModuleStatus
 import com.voidtoolkit.scope.ScopeManager
 import com.voidtoolkit.tools.VoidTool
 import com.voidtoolkit.ui.components.AppIcon
@@ -47,7 +45,6 @@ import com.voidtoolkit.ui.components.BackIcon
 import com.voidtoolkit.ui.components.LiquidGlass
 import com.voidtoolkit.ui.components.LiquidToggle
 import com.voidtoolkit.ui.theme.VoidThemePalette
-import kotlinx.coroutines.delay
 
 @Composable
 fun ToolsScreen(
@@ -62,18 +59,12 @@ fun ToolsScreen(
     val waiting by ScopeManager.waiting.collectAsState()
     val enabledIds = tools[packageName].orEmpty()
     val waitingTools = waiting[packageName].orEmpty()
+    val status by ScopeManager.status.collectAsState()
+    val framework by ScopeManager.framework.collectAsState()
+    val frameworkName = ScopeManager.frameworkLabel(framework)
     val connected = service != null
-
-    // LSPosed hands over its binder a moment after launch; only call it
-    // missing when it has not shown up for a while.
-    var showOffline by remember { mutableStateOf(false) }
-    LaunchedEffect(connected) {
-        showOffline = false
-        if (!connected) {
-            delay(1500)
-            showOffline = true
-        }
-    }
+    // Only call it missing once the binder had time to arrive.
+    val showOffline = status == ModuleStatus.INACTIVE
 
     // Rows sit on the flat page, so the toggle thumb refracts that one color.
     val rowColor = palette.rowTint.compositeOver(palette.background)
@@ -134,6 +125,7 @@ fun ToolsScreen(
             ScopeStatus(
                 inScope = packageName in scope,
                 connected = connected || !showOffline,
+                frameworkName = frameworkName,
                 modifier = Modifier.padding(start = 4.dp, top = 16.dp),
             )
 
@@ -154,6 +146,7 @@ fun ToolsScreen(
                         on = tool.id in enabledIds || isWaiting,
                         waiting = isWaiting,
                         enabled = connected,
+                        frameworkName = frameworkName,
                         backdrop = rowBackdrop,
                         onChange = { on -> ScopeManager.setToolEnabled(packageName, tool, on) },
                     )
@@ -162,7 +155,7 @@ fun ToolsScreen(
 
             Text(
                 text = if (showOffline) {
-                    "LSPosed is not connected. Turn on Void in LSPosed Manager, then reopen Void."
+                    "Void is not active in $frameworkName. Enable it there, then reopen Void."
                 } else {
                     "Tools run when $label starts. After a change, close it fully and open it again."
                 },
@@ -176,7 +169,12 @@ fun ToolsScreen(
 }
 
 @Composable
-private fun ScopeStatus(inScope: Boolean, connected: Boolean, modifier: Modifier = Modifier) {
+private fun ScopeStatus(
+    inScope: Boolean,
+    connected: Boolean,
+    frameworkName: String,
+    modifier: Modifier = Modifier,
+) {
     val palette = VoidThemePalette.current
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(
@@ -188,9 +186,9 @@ private fun ScopeStatus(inScope: Boolean, connected: Boolean, modifier: Modifier
         Spacer(Modifier.width(8.dp))
         Text(
             text = when {
-                !connected -> "LSPosed not connected"
-                inScope -> "In LSPosed scope"
-                else -> "Not in LSPosed scope"
+                !connected -> "Void is not active in $frameworkName"
+                inScope -> "In $frameworkName scope"
+                else -> "Not in $frameworkName scope"
             },
             color = palette.textSecondary,
             fontSize = 13.sp,
@@ -205,6 +203,7 @@ private fun ToolRow(
     on: Boolean,
     waiting: Boolean,
     enabled: Boolean,
+    frameworkName: String,
     backdrop: Backdrop,
     onChange: (Boolean) -> Unit,
 ) {
@@ -243,7 +242,7 @@ private fun ToolRow(
                 Spacer(Modifier.height(1.dp))
                 Text(
                     text = if (waiting) {
-                        "Approve the LSPosed notification"
+                        "Approve the $frameworkName notification"
                     } else {
                         "Shows \"${tool.message}\" when the app opens"
                     },

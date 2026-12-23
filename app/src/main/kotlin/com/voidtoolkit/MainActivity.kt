@@ -25,7 +25,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // Scope can change in the LSPosed manager while we are away.
+        // Scope can change in the framework manager while we are away.
         ScopeManager.refresh()
     }
 }

@@ -36,6 +36,8 @@ data class VoidPalette(
     val selectedTint: Color,
     val divider: Color,
     val scopeOn: Color,
+    val statusOn: Color,
+    val statusOff: Color,
 )
 
 private val DarkPalette = VoidPalette(
@@ -49,6 +51,8 @@ private val DarkPalette = VoidPalette(
     selectedTint = Color(0x665E7EC9),
     divider = Color(0x24FFFFFF),
     scopeOn = Color(0xFF5CE2A6),
+    statusOn = Color(0xFF30D158),
+    statusOff = Color(0xFFFF453A),
 )
 
 private val LightPalette = VoidPalette(
@@ -62,6 +66,8 @@ private val LightPalette = VoidPalette(
     selectedTint = Color(0x667C9CFF),
     divider = Color(0x1F111318),
     scopeOn = Color(0xFF34C759),
+    statusOn = Color(0xFF34C759),
+    statusOff = Color(0xFFFF3B30),
 )
 
 private val LocalVoidPalette = staticCompositionLocalOf { DarkPalette }

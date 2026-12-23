@@ -2,9 +2,11 @@ package com.voidtoolkit.ui
 
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,11 +57,13 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -92,8 +96,11 @@ import com.voidtoolkit.ToolsActivity
 import com.voidtoolkit.data.AppFilter
 import com.voidtoolkit.data.AppInfo
 import com.voidtoolkit.data.SortOrder
+import com.voidtoolkit.scope.ModuleStatus
+import com.voidtoolkit.scope.ScopeManager
 import com.voidtoolkit.ui.components.AppRow
 import com.voidtoolkit.ui.components.CloseIcon
+import com.voidtoolkit.ui.components.GlassAlert
 import com.voidtoolkit.ui.components.LiquidGlass
 import com.voidtoolkit.ui.components.MenuIcon
 import com.voidtoolkit.ui.components.MenuSheet
@@ -210,6 +217,21 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
 
     BackHandler(enabled = menuOpen) { menuOpen = false }
 
+    // Shown once per launch when the framework has not enabled Void, and
+    // again whenever the status circle is tapped while inactive.
+    val moduleStatus by ScopeManager.status.collectAsState()
+    val framework by ScopeManager.framework.collectAsState()
+    var alertDismissed by rememberSaveable { mutableStateOf(false) }
+    var alertRequested by remember { mutableStateOf(false) }
+    val alertVisible = moduleStatus == ModuleStatus.INACTIVE && (!alertDismissed || alertRequested)
+    val onStatusClick = {
+        if (moduleStatus == ModuleStatus.INACTIVE) {
+            focusManager.clearFocus()
+            alertRequested = true
+        }
+    }
+    val blocked = menuOpen || alertVisible
+
     Box(Modifier.fillMaxSize()) {
 
         // The bottom chrome and the menu sample this capture of the page.
@@ -218,7 +240,7 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
             Modifier
                 .fillMaxSize()
                 .layerBackdrop(contentBackdrop)
-                .then(if (menuOpen) Modifier.clearAndSetSemantics { } else Modifier),
+                .then(if (blocked) Modifier.clearAndSetSemantics { } else Modifier),
         ) {
             VoidBackground()
 
@@ -276,6 +298,8 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                         scope = scope,
                         query = vm.query,
                         searchChangedAt = searchChangedAt,
+                        moduleStatus = moduleStatus,
+                        onStatusClick = onStatusClick,
                         onAppClick = { info ->
                             focusManager.clearFocus()
                             ToolsActivity.open(context, info)
@@ -289,7 +313,6 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = listPadding,
-
                         verticalArrangement = Arrangement.spacedBy(RowGap),
                     ) {
                         item(key = "header") {
@@ -297,6 +320,8 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                                 appCount = vm.filterAppCount,
                                 appLabel = filterLabel,
                                 scopeCount = scope.size,
+                                moduleStatus = moduleStatus,
+                                onStatusClick = onStatusClick,
                             )
                         }
                         items(orderedApps, key = { it.packageName }) { info ->
@@ -342,7 +367,7 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
             backdrop = contentBackdrop,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .then(if (menuOpen) Modifier.clearAndSetSemantics { } else Modifier),
+                .then(if (blocked) Modifier.clearAndSetSemantics { } else Modifier),
         )
 
         MenuSheet(
@@ -363,6 +388,20 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                 modifier = Modifier.align(Alignment.Center),
             )
         }
+
+        val frameworkName = ScopeManager.frameworkLabel(framework)
+        GlassAlert(
+            visible = alertVisible,
+            backdrop = contentBackdrop,
+            title = "Activate Void",
+            message = "Turn on Void as a module in $frameworkName, then reopen Void " +
+                "so its tools can work.",
+            buttonLabel = "OK",
+            onDismiss = {
+                alertDismissed = true
+                alertRequested = false
+            },
+        )
     }
 }
 
@@ -391,6 +430,8 @@ private fun SearchResultsLayout(
     scope: Set<String>,
     query: String,
     searchChangedAt: Long,
+    moduleStatus: ModuleStatus,
+    onStatusClick: () -> Unit,
     onAppClick: (AppInfo) -> Unit,
     onClearSearch: () -> Unit,
 ) {
@@ -410,6 +451,8 @@ private fun SearchResultsLayout(
                 appCount = appCount,
                 appLabel = appLabel,
                 scopeCount = scopeCount,
+                moduleStatus = moduleStatus,
+                onStatusClick = onStatusClick,
             )
             SearchResults(apps, scope, query, searchChangedAt, onAppClick, onClearSearch)
         },
@@ -628,6 +671,8 @@ private fun AppListHeader(
     appCount: Int,
     appLabel: String,
     scopeCount: Int,
+    moduleStatus: ModuleStatus,
+    onStatusClick: () -> Unit,
 ) {
     val palette = VoidThemePalette.current
     val cardShape = remember { RoundedRectangle(18.dp) }
@@ -658,7 +703,71 @@ private fun AppListHeader(
                 value = scopeCount,
                 label = "Scoped",
             )
+            ModuleStatusBadge(
+                status = moduleStatus,
+                onClick = onStatusClick,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(88.dp),
+            )
         }
+    }
+}
+
+/** Glass circle with a green or red dot: is Void enabled in the framework? */
+@Composable
+private fun ModuleStatusBadge(
+    status: ModuleStatus,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = VoidThemePalette.current
+    val circle = remember { Capsule() }
+    val label = when (status) {
+        ModuleStatus.CHECKING -> "Checking"
+        ModuleStatus.ACTIVE -> "Active"
+        ModuleStatus.INACTIVE -> "Inactive"
+    }
+    val dotColor by animateColorAsState(
+        targetValue = when (status) {
+            ModuleStatus.CHECKING -> palette.textSecondary
+            ModuleStatus.ACTIVE -> palette.statusOn
+            ModuleStatus.INACTIVE -> palette.statusOff
+        },
+        animationSpec = tween(durationMillis = 400),
+        label = "moduleStatusDot",
+    )
+
+    Column(
+        modifier.semantics(mergeDescendants = true) {
+            contentDescription = "Module status: $label"
+        },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        LiquidGlass(
+            backdrop = null,
+            shape = circle,
+            modifier = Modifier.size(56.dp),
+            tint = palette.rowTint,
+            onClick = onClick,
+            onClickLabel = if (status == ModuleStatus.INACTIVE) "How to activate" else null,
+        ) {
+            Box(
+                Modifier
+                    .size(14.dp)
+                    .clip(CircleShape)
+                    .drawBehind { drawRect(dotColor) },
+            )
+        }
+        Text(
+            text = label,
+            color = palette.textSecondary,
+            fontSize = 13.sp,
+            lineHeight = 17.sp,
+            maxLines = 1,
+            modifier = Modifier.padding(top = 6.dp),
+        )
     }
 }
 

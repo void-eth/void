@@ -266,7 +266,7 @@ fun MenuSheet(
 
                         MenuDivider()
                         Text(
-                            text = "Tap an app to add or remove its LSPosed scope.",
+                            text = "Tap an app to open its tools.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 12.sp,
                             lineHeight = 17.sp,

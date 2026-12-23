@@ -55,7 +55,7 @@ fun AppRow(
         shape = shape,
         modifier = modifier
             .semantics {
-                stateDescription = if (inScope) "In LSPosed scope" else "Not in LSPosed scope"
+                stateDescription = if (inScope) "In module scope" else "Not in module scope"
             }
             .fillMaxWidth()
             .heightIn(min = 76.dp),

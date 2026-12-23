@@ -1,6 +1,7 @@
 package com.voidtoolkit.scope
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -11,6 +12,7 @@ import io.github.libxposed.service.XposedServiceHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,20 +22,24 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Talks to LSPosed through the libxposed service.
+ * Talks to the Xposed framework (LSPosed or Vector) through the libxposed
+ * service.
  *
- * Turning a tool on for an app that is not in scope asks LSPosed to add it.
- * LSPosed shows its own approval notification; the tool is saved once the
- * user approves.
+ * Turning a tool on for an app that is not in scope asks the framework to add
+ * it. The framework shows its own approval notification; the tool is saved
+ * once the user approves.
  *
  * An app with no tools on stays in scope while its Tools screen is open, so
- * switching from one tool to another does not ask LSPosed again. It leaves
+ * switching from one tool to another does not ask the framework again. It leaves
  * the scope when the screen closes, or on the next refresh if Void was
  * killed first.
  */
 object ScopeManager : XposedServiceHelper.OnServiceListener {
 
     private const val TAG = "ScopeManager"
+    private const val FRAMEWORK_PREFS = "void_framework"
+    private const val KEY_FRAMEWORK = "name"
+    private const val BIND_TIMEOUT_MS = 2000L
 
     private lateinit var appContext: Context
     private val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -46,7 +52,7 @@ object ScopeManager : XposedServiceHelper.OnServiceListener {
     private val _scope = MutableStateFlow<Set<String>>(emptySet())
     val scope: StateFlow<Set<String>> = _scope.asStateFlow()
 
-    /** Enabled tool ids per package, as stored in LSPosed. */
+    /** Enabled tool ids per package, as stored in the framework. */
     private val _tools = MutableStateFlow<Map<String, Set<String>>>(emptyMap())
     val tools: StateFlow<Map<String, Set<String>>> = _tools.asStateFlow()
 
@@ -57,24 +63,61 @@ object ScopeManager : XposedServiceHelper.OnServiceListener {
     /** Packages whose Tools screen is open right now. */
     private val editing = MutableStateFlow<Set<String>>(emptySet())
 
+    private val _status = MutableStateFlow(ModuleStatus.CHECKING)
+    val status: StateFlow<ModuleStatus> = _status.asStateFlow()
+
+    /**
+     * Framework name as it calls itself ("LSPosed", "Vector"). Remembered from
+     * the last connection so an inactive module can still name it.
+     */
+    private val _framework = MutableStateFlow<String?>(null)
+    val framework: StateFlow<String?> = _framework.asStateFlow()
+
+    private lateinit var frameworkPrefs: SharedPreferences
+
     fun init(context: Context) {
         appContext = context.applicationContext
+        // Device protected: the framework can hand over its binder before unlock.
+        frameworkPrefs = appContext.createDeviceProtectedStorageContext()
+            .getSharedPreferences(FRAMEWORK_PREFS, Context.MODE_PRIVATE)
+        _framework.value = frameworkPrefs.getString(KEY_FRAMEWORK, null)
         XposedServiceHelper.registerListener(this)
+        // An enabled module gets the binder right after launch.
+        io.launch {
+            delay(BIND_TIMEOUT_MS)
+            _status.compareAndSet(ModuleStatus.CHECKING, ModuleStatus.INACTIVE)
+        }
     }
 
     override fun onServiceBind(service: XposedService) {
-        Log.i(TAG, "bound to ${service.frameworkName} API ${service.apiVersion}")
+        val name = try {
+            service.frameworkName
+        } catch (error: RuntimeException) {
+            null
+        }
+        Log.i(TAG, "bound to $name API ${service.apiVersion}")
         _service.value = service
+        _status.value = ModuleStatus.ACTIVE
+        if (name != null && name != _framework.value) {
+            _framework.value = name
+            frameworkPrefs.edit().putString(KEY_FRAMEWORK, name).apply()
+        }
         refresh()
     }
 
     override fun onServiceDied(service: XposedService) {
-        if (_service.value === service) _service.value = null
+        if (_service.value === service) {
+            _service.value = null
+            _status.value = ModuleStatus.INACTIVE
+        }
     }
+
+    /** What to call the framework in the UI. */
+    fun frameworkLabel(name: String? = _framework.value): String = name ?: "LSPosed or Vector"
 
     /**
      * Re-reads scope and tools, for example after the user edits scope in
-     * LSPosed, then drops apps that have no tools on and no open Tools screen.
+     * the framework manager, then drops apps that have no tools on and no open Tools screen.
      */
     fun refresh() {
         val service = _service.value ?: return
@@ -110,7 +153,7 @@ object ScopeManager : XposedServiceHelper.OnServiceListener {
     fun setToolEnabled(pkg: String, tool: VoidTool, enabled: Boolean) {
         val service = _service.value
         if (service == null) {
-            toast("LSPosed is not connected")
+            toast("Void is not active in ${frameworkLabel()}")
             return
         }
         when {
@@ -135,7 +178,7 @@ object ScopeManager : XposedServiceHelper.OnServiceListener {
                 io.launch {
                     if (pkg !in approved) {
                         takeWaiting(pkg)
-                        toast("LSPosed did not add the app to the scope")
+                        toast("${frameworkLabel()} did not add the app to the scope")
                         return@launch
                     }
                     // From here on, new switches save directly.
@@ -164,7 +207,7 @@ object ScopeManager : XposedServiceHelper.OnServiceListener {
             } catch (error: RuntimeException) {
                 Log.w(TAG, "requestScope failed", error)
                 takeWaiting(pkg)
-                toast("Could not ask LSPosed for scope")
+                toast("Could not ask ${frameworkLabel()} for scope")
             }
         }
     }
@@ -201,7 +244,7 @@ object ScopeManager : XposedServiceHelper.OnServiceListener {
             val next = if (enabled) current + tool.id else current - tool.id
             val editor = prefs.edit()
             if (next.isEmpty()) editor.remove(pkg) else editor.putStringSet(pkg, HashSet(next))
-            if (!editor.commit()) error("LSPosed rejected the change")
+            if (!editor.commit()) error("framework rejected the change")
             _tools.update { if (next.isEmpty()) it - pkg else it + (pkg to next) }
             next
         } catch (error: RuntimeException) {
