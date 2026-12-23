@@ -109,10 +109,6 @@ class VoidViewModel(app: Application) : AndroidViewModel(app) {
         prefs.themeMode = value
     }
 
-    fun onAppTapped(info: AppInfo) {
-        ScopeManager.onAppTapped(info.packageName, info.label)
-    }
-
     private companion object {
         const val TAG = "VoidViewModel"
         const val MIN_REFRESH_VISIBLE_MS = 650L

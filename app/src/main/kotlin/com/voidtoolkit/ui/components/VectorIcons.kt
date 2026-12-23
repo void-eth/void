@@ -49,6 +49,17 @@ fun CloseIcon(modifier: Modifier = Modifier, color: Color = Color.White) {
 }
 
 @Composable
+fun BackIcon(modifier: Modifier = Modifier, color: Color = Color.White) {
+    Canvas(modifier) {
+        val stroke = size.minDimension * 0.10f
+        val w = size.width
+        val h = size.height
+        drawLine(color, Offset(w * 0.62f, h * 0.18f), Offset(w * 0.30f, h * 0.5f), stroke, StrokeCap.Round)
+        drawLine(color, Offset(w * 0.30f, h * 0.5f), Offset(w * 0.62f, h * 0.82f), stroke, StrokeCap.Round)
+    }
+}
+
+@Composable
 fun CheckIcon(modifier: Modifier = Modifier, color: Color = Color.White) {
     Canvas(modifier) {
         val stroke = size.minDimension * 0.12f

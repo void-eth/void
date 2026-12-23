@@ -61,7 +61,7 @@ fun AppRow(
             .heightIn(min = 76.dp),
         tint = tint,
         onClick = onClick,
-        onClickLabel = if (inScope) "Remove from LSPosed scope" else "Request LSPosed scope",
+        onClickLabel = "Open tools",
     ) {
         Row(
             Modifier

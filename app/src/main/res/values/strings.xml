@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Void</string>
-    <string name="xposed_description">Void toolkit, dynamic-scope LSPosed module.</string>
+    <string name="xposed_description">Per-app tools for LSPosed. Turn a tool on in Void to add the app to scope.</string>
 </resources>

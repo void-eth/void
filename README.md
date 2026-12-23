@@ -13,13 +13,14 @@ Android toolkit and LSPosed module with a liquid-glass UI.
 
 ---
 
-Void lists your installed apps and lets you add each one to the module scope.
-Tap an app, approve the notification, and it is in scope; tap it again to remove it.
+Void lists your installed apps. Tap one to open its tools and switch them on.
+The first tool you turn on asks LSPosed to add the app to the module scope;
+approve the LSPosed notification and the tool runs the next time the app starts.
 
 Glass UI is built on [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass).
 
-> Early stage: this is the UI/UX pass. Scope is stored locally for now; the
-> Xposed hooking is wired in later.
+> Early stage: the three tools are placeholders that show a toast. Built on the
+> modern Xposed API (libxposed 102), so it needs an LSPosed build with API 101+.
 
 ### Features
 
@@ -33,7 +34,7 @@ Glass UI is built on [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/Andro
 
 ```bash
 ./gradlew assembleDebug      # app/build/outputs/apk/debug/
-./gradlew assembleRelease    # app/build/outputs/apk/release/ (unsigned)
+./gradlew assembleRelease    # app/build/outputs/apk/release/
 ```
 
 Or let CI do it: every push to `main` builds both APKs and uploads them as the
@@ -45,8 +46,11 @@ Toolchain: AGP 9.5.3, Kotlin 2.5.0, Gradle 9.9.3, JDK 21, build-tools 37.
 
 ```
 app/src/main/kotlin/com/voidtoolkit/
-  MainActivity.kt      launcher + edge-to-edge
+  MainActivity.kt      app list
+  ToolsActivity.kt     per-app tool switches
   data/                app list, settings
-  scope/               scope store + notification actions
+  scope/               LSPosed service: scope + tool settings
+  tools/               tool list shared by the app and the module
+  xposed/              module entry point (runs inside hooked apps)
   ui/                  screen, view model, glass components
 ```

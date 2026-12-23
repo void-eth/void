@@ -101,6 +101,9 @@ dependencies {
     implementation(libs.kyant.backdrop)
     implementation(libs.kyant.shapes)
 
+    // Talks to LSPosed from the app: scope requests and remote preferences.
+    implementation(libs.libxposed.service)
+
     // Modern Xposed API (provided by the LSPosed framework at runtime).
     compileOnly(libs.libxposed.api)
     compileOnly(libs.libxposed.annotation)

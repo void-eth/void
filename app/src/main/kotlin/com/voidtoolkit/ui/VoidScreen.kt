@@ -66,6 +66,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -87,6 +88,7 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.shapes.Capsule
 import com.kyant.shapes.RoundedRectangle
+import com.voidtoolkit.ToolsActivity
 import com.voidtoolkit.data.AppFilter
 import com.voidtoolkit.data.AppInfo
 import com.voidtoolkit.data.SortOrder
@@ -126,6 +128,7 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
     var newestScopedPackage by remember { mutableStateOf<String?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
+    val context = LocalContext.current
     val listState = rememberLazyListState()
     val pullState = rememberPullToRefreshState()
     val refreshShape = remember { Capsule() }
@@ -275,7 +278,7 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                         searchChangedAt = searchChangedAt,
                         onAppClick = { info ->
                             focusManager.clearFocus()
-                            vm.onAppTapped(info)
+                            ToolsActivity.open(context, info)
                         },
                         onClearSearch = {
                             searchState.setTextAndPlaceCursorAtEnd("")
@@ -309,7 +312,7 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
                                     .appearAfterSearch(searchChangedAt),
                                 onClick = {
                                     focusManager.clearFocus()
-                                    vm.onAppTapped(info)
+                                    ToolsActivity.open(context, info)
                                 },
                             )
                         }

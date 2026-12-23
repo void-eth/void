@@ -6,33 +6,25 @@
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!--
+        A modern (libxposed) module is found through META-INF/xposed/, and
+        LSPosed shows android:description. The libxposed service library adds
+        the provider that receives the LSPosed binder.
+    -->
     <application
         android:name=".VoidApp"
         android:allowBackup="true"
+        android:description="@string/xposed_description"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Void">
 
-        <!-- ===== LSPosed / Xposed module markers ===== -->
-        <meta-data
-            android:name="xposedmodule"
-            android:value="true" />
-        <meta-data
-            android:name="xposeddescription"
-            android:value="@string/xposed_description" />
-        <meta-data
-            android:name="xposedminversion"
-            android:value="100" />
-        <!-- Scope is managed dynamically from inside the app, so no static scope array. -->
-
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:label="@string/app_name"
             android:theme="@style/Theme.Void"
             android:windowSoftInputMode="adjustNothing">
             <intent-filter>
@@ -41,10 +33,10 @@
             </intent-filter>
         </activity>
 
-        <!-- Handles the Approve / Dismiss actions on the scope notification. -->
-        <receiver
-            android:name=".scope.ScopeActionReceiver"
-            android:exported="false" />
+        <activity
+            android:name=".ToolsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Void" />
 
     </application>
 
