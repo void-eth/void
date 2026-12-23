@@ -50,7 +50,7 @@ private val DarkPalette = VoidPalette(
     itemTint = Color(0x52070D14),
     selectedTint = Color(0x665E7EC9),
     divider = Color(0x24FFFFFF),
-    scopeOn = Color(0xFF5CE2A6),
+    scopeOn = Color(0xFF30D158),
     statusOn = Color(0xFF30D158),
     statusOff = Color(0xFFFF453A),
 )
