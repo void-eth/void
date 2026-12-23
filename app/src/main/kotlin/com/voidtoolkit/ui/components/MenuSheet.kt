@@ -82,6 +82,7 @@ fun MenuSheet(
     onTheme: (ThemeMode) -> Unit,
     onFilter: (AppFilter) -> Unit,
     onSort: (SortOrder) -> Unit,
+    onCredits: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -265,6 +266,16 @@ fun MenuSheet(
                         }
 
                         MenuDivider()
+                        MenuSectionLabel("About")
+
+                        GlassMenuAction(
+                            backdrop = backdrop,
+                            icon = ControlGlyph.INFO,
+                            label = "Credits",
+                            onClick = onCredits,
+                        )
+
+                        MenuDivider()
                         Text(
                             text = "Tap an app to open its tools.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -358,6 +369,63 @@ private fun GlassMenuItem(
 }
 
 @Composable
+private fun GlassMenuAction(
+    backdrop: Backdrop,
+    icon: ControlGlyph,
+    label: String,
+    onClick: () -> Unit,
+) {
+    val palette = VoidThemePalette.current
+    val shape = remember { RoundedRectangle(18.dp) }
+    LiquidGlass(
+        backdrop = backdrop,
+        shape = shape,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp),
+        tint = palette.itemTint,
+        blurRadius = 12.dp,
+        refractionHeight = 6.dp,
+        refractionAmount = 10.dp,
+        onClick = onClick,
+        onClickLabel = label,
+        motionScale = 0.35f,
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 52.dp)
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier.size(24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                ControlIcon(icon, Modifier.size(20.dp), MaterialTheme.colorScheme.onSurface)
+            }
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = label,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 15.sp,
+                lineHeight = 19.sp,
+                textAlign = TextAlign.Start,
+                maxLines = 1,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(10.dp))
+            Box(
+                Modifier.size(24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                ChevronIcon(Modifier.size(15.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
 private fun MenuSectionLabel(text: String) {
     Text(
         text = text.uppercase(),
@@ -381,7 +449,7 @@ private fun MenuDivider() {
     )
 }
 
-private enum class ControlGlyph { PERSON, SYSTEM, GRID, RECENT, OLDEST, NAME }
+private enum class ControlGlyph { PERSON, SYSTEM, GRID, RECENT, OLDEST, NAME, INFO }
 
 @Composable
 private fun ControlIcon(
@@ -451,6 +519,12 @@ private fun ControlIcon(
                 drawLine(color, Offset(w * 0.22f, h * 0.28f), Offset(w * 0.78f, h * 0.28f), stroke, StrokeCap.Round)
                 drawLine(color, Offset(w * 0.22f, h * 0.5f), Offset(w * 0.65f, h * 0.5f), stroke, StrokeCap.Round)
                 drawLine(color, Offset(w * 0.22f, h * 0.72f), Offset(w * 0.52f, h * 0.72f), stroke, StrokeCap.Round)
+            }
+
+            ControlGlyph.INFO -> {
+                drawCircle(color, radius = w * 0.38f, center = Offset(w / 2f, h / 2f), style = style)
+                drawCircle(color, radius = stroke * 0.6f, center = Offset(w / 2f, h * 0.32f))
+                drawLine(color, Offset(w / 2f, h * 0.46f), Offset(w / 2f, h * 0.7f), stroke, StrokeCap.Round)
             }
         }
     }

@@ -60,6 +60,34 @@ fun BackIcon(modifier: Modifier = Modifier, color: Color = Color.White) {
 }
 
 @Composable
+fun ChevronIcon(modifier: Modifier = Modifier, color: Color = Color.White) {
+    Canvas(modifier) {
+        val stroke = size.minDimension * 0.12f
+        val w = size.width
+        val h = size.height
+        drawLine(color, Offset(w * 0.4f, h * 0.22f), Offset(w * 0.68f, h * 0.5f), stroke, StrokeCap.Round)
+        drawLine(color, Offset(w * 0.68f, h * 0.5f), Offset(w * 0.4f, h * 0.78f), stroke, StrokeCap.Round)
+    }
+}
+
+@Composable
+fun LinkIcon(modifier: Modifier = Modifier, color: Color = Color.White) {
+    Canvas(modifier) {
+        val stroke = size.minDimension * 0.1f
+        val w = size.width
+        val h = size.height
+        // Box with a corner open and an arrow leaving the top-right.
+        drawLine(color, Offset(w * 0.46f, h * 0.22f), Offset(w * 0.24f, h * 0.22f), stroke, StrokeCap.Round)
+        drawLine(color, Offset(w * 0.24f, h * 0.22f), Offset(w * 0.24f, h * 0.76f), stroke, StrokeCap.Round)
+        drawLine(color, Offset(w * 0.24f, h * 0.76f), Offset(w * 0.78f, h * 0.76f), stroke, StrokeCap.Round)
+        drawLine(color, Offset(w * 0.78f, h * 0.76f), Offset(w * 0.78f, h * 0.54f), stroke, StrokeCap.Round)
+        drawLine(color, Offset(w * 0.5f, h * 0.5f), Offset(w * 0.8f, h * 0.2f), stroke, StrokeCap.Round)
+        drawLine(color, Offset(w * 0.56f, h * 0.2f), Offset(w * 0.8f, h * 0.2f), stroke, StrokeCap.Round)
+        drawLine(color, Offset(w * 0.8f, h * 0.2f), Offset(w * 0.8f, h * 0.44f), stroke, StrokeCap.Round)
+    }
+}
+
+@Composable
 fun CheckIcon(modifier: Modifier = Modifier, color: Color = Color.White) {
     Canvas(modifier) {
         val stroke = size.minDimension * 0.12f

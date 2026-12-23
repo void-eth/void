@@ -91,6 +91,7 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.shapes.Capsule
 import com.kyant.shapes.RoundedRectangle
+import com.voidtoolkit.CreditsActivity
 import com.voidtoolkit.ToolsActivity
 import com.voidtoolkit.data.AppFilter
 import com.voidtoolkit.data.AppInfo
@@ -379,6 +380,10 @@ fun VoidScreen(vm: VoidViewModel = viewModel()) {
             onTheme = vm::updateTheme,
             onFilter = vm::updateFilter,
             onSort = vm::updateSort,
+            onCredits = {
+                menuOpen = false
+                CreditsActivity.open(context)
+            },
             onDismiss = { menuOpen = false },
         )
 
