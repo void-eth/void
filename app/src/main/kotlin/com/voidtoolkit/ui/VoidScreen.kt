@@ -2,7 +2,7 @@ package com.voidtoolkit.ui
 
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
@@ -63,7 +63,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -99,6 +98,7 @@ import com.voidtoolkit.data.SortOrder
 import com.voidtoolkit.scope.ModuleStatus
 import com.voidtoolkit.scope.ScopeManager
 import com.voidtoolkit.ui.components.AppRow
+import com.voidtoolkit.ui.components.CheckIcon
 import com.voidtoolkit.ui.components.CloseIcon
 import com.voidtoolkit.ui.components.GlassAlert
 import com.voidtoolkit.ui.components.LiquidGlass
@@ -714,7 +714,7 @@ private fun AppListHeader(
     }
 }
 
-/** Glass circle with a green or red dot: is Void enabled in the framework? */
+/** Glass circle with a green tick or a red cross: is Void enabled in the framework? */
 @Composable
 private fun ModuleStatusBadge(
     status: ModuleStatus,
@@ -728,15 +728,6 @@ private fun ModuleStatusBadge(
         ModuleStatus.ACTIVE -> "Active"
         ModuleStatus.INACTIVE -> "Inactive"
     }
-    val dotColor by animateColorAsState(
-        targetValue = when (status) {
-            ModuleStatus.CHECKING -> palette.textSecondary
-            ModuleStatus.ACTIVE -> palette.statusOn
-            ModuleStatus.INACTIVE -> palette.statusOff
-        },
-        animationSpec = tween(durationMillis = 400),
-        label = "moduleStatusDot",
-    )
 
     Column(
         modifier.semantics(mergeDescendants = true) {
@@ -753,12 +744,20 @@ private fun ModuleStatusBadge(
             onClick = onClick,
             onClickLabel = if (status == ModuleStatus.INACTIVE) "How to activate" else null,
         ) {
-            Box(
-                Modifier
-                    .size(14.dp)
-                    .clip(CircleShape)
-                    .drawBehind { drawRect(dotColor) },
-            )
+            // Empty while checking, then a tick or a cross fades in.
+            Crossfade(
+                targetState = status,
+                animationSpec = tween(durationMillis = 300),
+                label = "moduleStatusIcon",
+            ) { shown ->
+                Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                    when (shown) {
+                        ModuleStatus.CHECKING -> Unit
+                        ModuleStatus.ACTIVE -> CheckIcon(Modifier.size(24.dp), palette.statusOn)
+                        ModuleStatus.INACTIVE -> CloseIcon(Modifier.size(20.dp), palette.statusOff)
+                    }
+                }
+            }
         }
         Text(
             text = label,
