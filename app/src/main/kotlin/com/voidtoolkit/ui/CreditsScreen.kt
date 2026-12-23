@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,10 +26,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.SubcomposeAsyncImage
 import com.kyant.shapes.Capsule
 import com.kyant.shapes.RoundedRectangle
 import com.voidtoolkit.ui.components.BackIcon
@@ -36,17 +41,36 @@ import com.voidtoolkit.ui.components.LiquidGlass
 import com.voidtoolkit.ui.components.LinkIcon
 import com.voidtoolkit.ui.theme.VoidThemePalette
 
-private data class Credit(val name: String, val note: String, val url: String?)
+private data class Credit(
+    val name: String,
+    val note: String,
+    val login: String?,
+    val url: String?,
+)
 
 private data class CreditGroup(val title: String, val credits: List<Credit>)
 
+private fun avatarUrl(login: String): String = "https://github.com/$login.png?size=160"
+
 private val CreditGroups = listOf(
+    CreditGroup(
+        "Liquid glass UI",
+        listOf(
+            Credit(
+                "Kyant0",
+                "AndroidLiquidGlass",
+                "Kyant0",
+                "https://github.com/Kyant0/AndroidLiquidGlass",
+            ),
+        ),
+    ),
     CreditGroup(
         "Flutter TLS bypass patterns",
         listOf(
             Credit(
                 "NVISOsecurity (Jeroen Beckers)",
                 "disable-flutter-tls-verification",
+                "NVISOsecurity",
                 "https://github.com/NVISOsecurity/disable-flutter-tls-verification",
             ),
         ),
@@ -57,11 +81,13 @@ private val CreditGroups = listOf(
             Credit(
                 "HTTP Toolkit (Tim Perry)",
                 "frida-interception-and-unpinning",
+                "httptoolkit",
                 "https://github.com/httptoolkit/frida-interception-and-unpinning",
             ),
             Credit(
                 "akabe1 (Maurizio Siddu)",
                 "my-FRIDA-scripts",
+                "akabe1",
                 "https://github.com/akabe1/my-FRIDA-scripts",
             ),
         ),
@@ -72,6 +98,7 @@ private val CreditGroups = listOf(
             Credit(
                 "xfqwdsj",
                 "IAmNotADeveloper",
+                "xfqwdsj",
                 "https://github.com/xfqwdsj/IAmNotADeveloper",
             ),
         ),
@@ -82,11 +109,13 @@ private val CreditGroups = listOf(
             Credit(
                 "RMS / m0bilesecurity",
                 "RMS-Runtime-Mobile-Security",
+                "m0bilesecurity",
                 "https://github.com/m0bilesecurity/RMS-Runtime-Mobile-Security",
             ),
             Credit(
                 "NoVPNDetect / me.hoshino",
                 "VPN detection reference",
+                null,
                 null,
             ),
         ),
@@ -97,6 +126,7 @@ private val CreditGroups = listOf(
             Credit(
                 "libxposed",
                 "api",
+                "libxposed",
                 "https://github.com/libxposed/api",
             ),
         ),
@@ -141,9 +171,7 @@ fun CreditsScreen(onBack: () -> Unit, onOpenUrl: (String) -> Unit) {
             )
 
             CreditRow(
-                name = "void-eth",
-                note = "Main developer",
-                url = "https://github.com/void-eth",
+                credit = Credit("void-eth", "Main developer", "void-eth", "https://github.com/void-eth"),
                 primary = true,
                 onOpenUrl = onOpenUrl,
                 modifier = Modifier.padding(top = 16.dp),
@@ -170,13 +198,7 @@ fun CreditsScreen(onBack: () -> Unit, onOpenUrl: (String) -> Unit) {
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     group.credits.forEach { credit ->
-                        CreditRow(
-                            name = credit.name,
-                            note = credit.note,
-                            url = credit.url,
-                            primary = false,
-                            onOpenUrl = onOpenUrl,
-                        )
+                        CreditRow(credit = credit, primary = false, onOpenUrl = onOpenUrl)
                     }
                 }
             }
@@ -194,9 +216,7 @@ fun CreditsScreen(onBack: () -> Unit, onOpenUrl: (String) -> Unit) {
 
 @Composable
 private fun CreditRow(
-    name: String,
-    note: String,
-    url: String?,
+    credit: Credit,
     primary: Boolean,
     onOpenUrl: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -204,31 +224,34 @@ private fun CreditRow(
     val palette = VoidThemePalette.current
     val shape = remember { RoundedRectangle(20.dp) }
     val tint = if (primary) palette.selectedTint else palette.rowTint
+    val avatarSize = if (primary) 52.dp else 44.dp
 
     LiquidGlass(
         backdrop = null,
         shape = shape,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 68.dp),
+            .heightIn(min = 72.dp),
         tint = tint,
-        onClick = url?.let { { onOpenUrl(it) } },
-        onClickLabel = url?.let { "Open $name on GitHub" },
-        isInteractive = url != null,
+        onClick = credit.url?.let { { onOpenUrl(it) } },
+        onClickLabel = credit.url?.let { "Open ${credit.name} on GitHub" },
+        isInteractive = credit.url != null,
     ) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 68.dp)
-                .padding(horizontal = 18.dp, vertical = 12.dp),
+                .heightIn(min = 72.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Avatar(login = credit.login, name = credit.name, size = avatarSize)
+            Spacer(Modifier.width(14.dp))
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(
-                    text = name,
+                    text = credit.name,
                     color = palette.textPrimary,
                     fontSize = 16.sp,
                     lineHeight = 20.sp,
@@ -238,7 +261,7 @@ private fun CreditRow(
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = note,
+                    text = credit.note,
                     color = palette.textSecondary,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
@@ -246,10 +269,48 @@ private fun CreditRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (url != null) {
+            if (credit.url != null) {
                 Spacer(Modifier.width(12.dp))
                 LinkIcon(Modifier.size(18.dp), MaterialTheme.colorScheme.primary)
             }
         }
+    }
+}
+
+/** GitHub avatar when a login is known, else a letter on a plain circle. */
+@Composable
+private fun Avatar(login: String?, name: String, size: Dp) {
+    val palette = VoidThemePalette.current
+    val shape = CircleShape
+    if (login == null) {
+        DefaultAvatar(name, size)
+    } else {
+        SubcomposeAsyncImage(
+            model = avatarUrl(login),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(size).clip(shape),
+            loading = { DefaultAvatar(name, size) },
+            error = { DefaultAvatar(name, size) },
+        )
+    }
+}
+
+@Composable
+private fun DefaultAvatar(name: String, size: Dp) {
+    val palette = VoidThemePalette.current
+    Box(
+        Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(palette.divider),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = name.trimStart().take(1).uppercase(),
+            color = palette.textSecondary,
+            fontSize = (size.value * 0.4f).sp,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }

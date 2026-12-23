@@ -101,6 +101,10 @@ dependencies {
     implementation(libs.kyant.backdrop)
     implementation(libs.kyant.shapes)
 
+    // Loads GitHub avatars on the Credits screen.
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
+
     // Talks to LSPosed from the app: scope requests and remote preferences.
     implementation(libs.libxposed.service)
 

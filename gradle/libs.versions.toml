@@ -10,6 +10,7 @@ libxposed = "102.0.0"
 libxposedAnnotation = "1.0.0"
 kyantBackdrop = "2.0.2"
 kyantShapes = "1.2.1"
+coil = "3.7.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -29,6 +30,8 @@ libxposed-service = { group = "io.github.libxposed", name = "service", version.r
 libxposed-annotation = { group = "io.github.libxposed", name = "annotation", version.ref = "libxposedAnnotation" }
 kyant-backdrop = { group = "io.github.kyant0", name = "backdrop-android", version.ref = "kyantBackdrop" }
 kyant-shapes = { group = "io.github.kyant0", name = "shapes-android", version.ref = "kyantShapes" }
+coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
+coil-network-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

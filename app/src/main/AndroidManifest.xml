@@ -7,6 +7,9 @@
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
 
+    <!-- Loads GitHub profile pictures on the Credits screen. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!--
         A modern (libxposed) module is found through META-INF/xposed/, and
         LSPosed shows android:description. The libxposed service library adds
