@@ -244,7 +244,7 @@ private fun ToolRow(
                     text = if (waiting) {
                         "Approve the $frameworkName notification"
                     } else {
-                        "Shows \"${tool.message}\" when the app opens"
+                        tool.description
                     },
                     color = palette.textSecondary,
                     fontSize = 12.sp,

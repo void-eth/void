@@ -19,6 +19,17 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         vectorDrawables { useSupportLibrary = true }
+
+        // Native code for the Flutter TLS bypass (pattern scan + inline hook).
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+        }
+        externalNativeBuild {
+            cmake {
+                cppFlags += listOf("-std=c++17", "-fvisibility=hidden", "-O2")
+                arguments += listOf("-DANDROID_STL=c++_static")
+            }
+        }
     }
 
     // One shared key so every build, local or CI, installs over the last one.
@@ -71,9 +82,21 @@ android {
         compose = true
     }
 
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/jni/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+        // Legacy packaging extracts the .so to a real file, so the module can
+        // System.load it by absolute path from inside a hooked app's process.
+        jniLibs {
+            useLegacyPackaging = true
         }
     }
 

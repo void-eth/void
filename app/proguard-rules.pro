@@ -8,3 +8,11 @@
 # Backdrop liquid-glass toolkit.
 -keep class com.kyant.backdrop.** { *; }
 -keep class com.kyant.shapes.** { *; }
+
+# Native hooks ported from FlutterTLSBypass. JNI symbol names and the bridge
+# must survive R8, and the hook classes are reached only by reflection.
+-keepclasseswithmembernames class * {
+    native <methods>;
+}
+-keep class com.fluttertls.bypass.NativeBridge { *; }
+-keep class com.fluttertls.bypass.** { *; }
