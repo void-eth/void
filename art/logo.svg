@@ -1,28 +1,41 @@
-<svg width="240" height="240" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Void</title>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="240" y2="240" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#1A1730"/>
-      <stop offset="1" stop-color="#0A0C18"/>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.55"/>
+      <stop offset="0.45" stop-color="#fff" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0.32"/>
     </linearGradient>
-    <linearGradient id="v" x1="70" y1="70" x2="170" y2="170" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#EDF0FF"/>
-      <stop offset="1" stop-color="#7C8CFF"/>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset="0.4" stop-color="#fff" stop-opacity="0.2"/>
+      <stop offset="0.65" stop-color="#fff" stop-opacity="0.15"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0.9"/>
     </linearGradient>
-    <radialGradient id="glow" cx="0.3" cy="0.25" r="0.9">
-      <stop stop-color="#7C8CFF" stop-opacity="0.55"/>
-      <stop offset="1" stop-color="#7C8CFF" stop-opacity="0"/>
+    <radialGradient id="pearl" cx="0.35" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset="0.55" stop-color="#e8e8e8"/>
+      <stop offset="1" stop-color="#777"/>
     </radialGradient>
-    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="110" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#FFFFFF" stop-opacity="0.32"/>
-      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
-    </linearGradient>
+    <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+    <filter id="halo" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="14"/></filter>
   </defs>
 
-  <rect x="16" y="16" width="208" height="208" rx="52" fill="url(#bg)"/>
-  <rect x="16" y="16" width="208" height="208" rx="52" fill="url(#glow)"/>
-  <rect x="16.5" y="16.5" width="207" height="207" rx="51.5" stroke="#FFFFFF" stroke-opacity="0.14"/>
-  <path d="M28 68 C28 40 52 24 90 24 L150 24 C188 24 212 40 212 68 L212 96 C150 72 90 72 28 96 Z" fill="url(#gloss)"/>
+  <rect width="512" height="512" rx="116" fill="#000"/>
 
-  <path d="M74 78 L120 170 L166 78 L142 78 L120 128 L98 78 Z" fill="url(#v)"/>
-  <circle cx="120" cy="170" r="9" fill="#5CE2A6"/>
+  <!-- Glass V -->
+  <g fill="url(#glass)" stroke="url(#rim)" stroke-width="4">
+    <rect x="164" y="101" width="88" height="310" rx="44" transform="rotate(-25.6 208 256)"/>
+    <rect x="260" y="101" width="88" height="310" rx="44" transform="rotate(25.6 304 256)"/>
+  </g>
+
+  <!-- Highlights -->
+  <g stroke="#fff" stroke-linecap="round" fill="none" filter="url(#blur)">
+    <path d="M144 164 L212 306" stroke-width="10" stroke-opacity="0.75"/>
+    <path d="M354 140 Q378 138 382 160" stroke-width="9" stroke-opacity="0.85"/>
+  </g>
+
+  <!-- Hook pearl -->
+  <circle cx="256" cy="144" r="30" fill="#fff" opacity="0.45" filter="url(#halo)"/>
+  <circle cx="256" cy="144" r="28" fill="url(#pearl)"/>
 </svg>
