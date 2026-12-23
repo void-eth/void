@@ -4,8 +4,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -72,6 +74,10 @@ fun LiquidGlass(
 ) {
     val scope = rememberCoroutineScope()
     val highlight = remember(scope) { InteractiveHighlight(scope) }
+    // drawBackdrop does not redraw when only its surface lambda changes, so a
+    // theme switch could leave the old tint on screen. Reading the tint from
+    // state inside the draw makes a new tint redraw the surface.
+    val currentTint by rememberUpdatedState(tint)
 
     Box(
         modifier
@@ -108,7 +114,7 @@ fun LiquidGlass(
                 } else {
                     null
                 },
-                onDrawSurface = { if (tint.isSpecified) drawRect(tint) },
+                onDrawSurface = { if (currentTint.isSpecified) drawRect(currentTint) },
             )
             .then(
                 if (onClick != null) {
