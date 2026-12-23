@@ -4,53 +4,40 @@
 
 # Void
 
-Android toolkit and LSPosed module with a liquid-glass UI.
+Per-app bypass tools for LSPosed and Vector, wrapped in a liquid-glass UI.
 
 [![Build](https://github.com/void-eth/void/actions/workflows/build.yml/badge.svg)](https://github.com/void-eth/void/actions/workflows/build.yml)
-&nbsp;·&nbsp; minSdk 26 &nbsp;·&nbsp; targetSdk 37 (Android 17)
+&nbsp;·&nbsp; minSdk 26 &nbsp;·&nbsp; targetSdk 37
 
 </div>
 
 ---
 
-Void lists your installed apps. Tap one to open its tools and switch them on.
-The first tool you turn on asks LSPosed to add the app to the module scope;
-approve the LSPosed notification and the tool runs the next time the app starts.
+Pick an app, flip on the tools you want. Void asks the framework to scope that
+app; the tools take effect the next time it launches.
 
-Glass UI is built on [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass).
+### Tools
 
-> Early stage: the three tools are placeholders that show a toast. Built on the
-> modern Xposed API (libxposed 102), so it needs an LSPosed build with API 101+.
+- **Flutter TLS**: bypass certificate checks in Flutter apps
+- **SSL Unpinning**: defeat pinning across the common libraries
+- **Hide VPN**: keep an active VPN out of sight
+- **Hide Dev Options**: report developer mode and ADB as off
 
-### Features
+### Requirements
 
-- User apps only, newest installed first, by default.
-- Hamburger menu to switch view (user / system / all) and sort
-  (recent, oldest, name). Saved to SharedPreferences.
-- Live search by name or package.
-- Glass top bar and side menu that refract the list behind them.
+- LSPosed or Vector on the modern Xposed API (101+)
+- Android 8 (API 26) or newer
 
 ### Build
 
 ```bash
-./gradlew assembleDebug      # app/build/outputs/apk/debug/
-./gradlew assembleRelease    # app/build/outputs/apk/release/
+./gradlew assembleRelease
 ```
 
-Or let CI do it: every push to `main` builds both APKs and uploads them as the
-`void-apks` artifact (see the Actions tab).
+Every push to `main` builds the APKs on GitHub Actions (the `void-apks` artifact).
 
-Toolchain: AGP 9.5.3, Kotlin 2.5.0, Gradle 9.9.3, JDK 21, build-tools 37.
+### Credits
 
-### Layout
-
-```
-app/src/main/kotlin/com/voidtoolkit/
-  MainActivity.kt      app list
-  ToolsActivity.kt     per-app tool switches
-  data/                app list, settings
-  scope/               LSPosed service: scope + tool settings
-  tools/               tool list shared by the app and the module
-  xposed/              module entry point (runs inside hooked apps)
-  ui/                  screen, view model, glass components
-```
+Built by [void-eth](https://github.com/void-eth). Glass UI from
+[Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass).
+The in-app Credits screen lists the research the tools build on.
