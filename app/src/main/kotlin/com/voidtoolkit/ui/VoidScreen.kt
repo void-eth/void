@@ -744,7 +744,7 @@ private fun ModuleStatusBadge(
             onClick = onClick,
             onClickLabel = if (status == ModuleStatus.INACTIVE) "How to activate" else null,
         ) {
-            // Empty while checking, then a tick or a cross fades in.
+            // A spinner while checking, then a tick or a cross fades in.
             Crossfade(
                 targetState = status,
                 animationSpec = tween(durationMillis = 300),
@@ -752,7 +752,12 @@ private fun ModuleStatusBadge(
             ) { shown ->
                 Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
                     when (shown) {
-                        ModuleStatus.CHECKING -> Unit
+                        ModuleStatus.CHECKING -> CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = palette.textSecondary,
+                            strokeWidth = 2.dp,
+                            trackColor = palette.textSecondary.copy(alpha = 0.14f),
+                        )
                         ModuleStatus.ACTIVE -> CheckIcon(Modifier.size(24.dp), palette.statusOn)
                         ModuleStatus.INACTIVE -> CloseIcon(Modifier.size(20.dp), palette.statusOff)
                     }
