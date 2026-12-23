@@ -15,18 +15,23 @@ import com.voidtoolkit.ui.theme.VoidTheme
 /** Per-app tool switches. Opened by tapping an app in the list. */
 class ToolsActivity : ComponentActivity() {
 
+    /** The app whose tools are shown (not to be confused with [getPackageName]). */
+    private var target: String? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val packageName = intent.getStringExtra(EXTRA_PACKAGE) ?: run {
+        val target = intent.getStringExtra(EXTRA_PACKAGE) ?: run {
             finish()
             return
         }
-        val label = intent.getStringExtra(EXTRA_LABEL) ?: packageName
+        this.target = target
+        val label = intent.getStringExtra(EXTRA_LABEL) ?: target
+        ScopeManager.startEditing(target)
         val themeMode = VoidPrefs(this).themeMode
         setContent {
             VoidTheme(themeMode = themeMode) {
-                ToolsScreen(packageName = packageName, label = label, onBack = ::finish)
+                ToolsScreen(packageName = target, label = label, onBack = ::finish)
             }
         }
     }
@@ -34,6 +39,13 @@ class ToolsActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         ScopeManager.refresh()
+    }
+
+    override fun onDestroy() {
+        // A rotation recreates the screen; only a real exit releases scope.
+        val target = target
+        if (isFinishing && target != null) ScopeManager.stopEditing(target)
+        super.onDestroy()
     }
 
     companion object {

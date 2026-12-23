@@ -24,7 +24,12 @@ import kotlinx.coroutines.sync.withLock
  *
  * Turning a tool on for an app that is not in scope asks LSPosed to add it.
  * LSPosed shows its own approval notification; the tool is saved once the
- * user approves. Turning the last tool off removes the app from scope.
+ * user approves.
+ *
+ * An app with no tools on stays in scope while its Tools screen is open, so
+ * switching from one tool to another does not ask LSPosed again. It leaves
+ * the scope when the screen closes, or on the next refresh if Void was
+ * killed first.
  */
 object ScopeManager : XposedServiceHelper.OnServiceListener {
 
@@ -49,6 +54,9 @@ object ScopeManager : XposedServiceHelper.OnServiceListener {
     private val _waiting = MutableStateFlow<Map<String, Set<VoidTool>>>(emptyMap())
     val waiting: StateFlow<Map<String, Set<VoidTool>>> = _waiting.asStateFlow()
 
+    /** Packages whose Tools screen is open right now. */
+    private val editing = MutableStateFlow<Set<String>>(emptySet())
+
     fun init(context: Context) {
         appContext = context.applicationContext
         XposedServiceHelper.registerListener(this)
@@ -64,17 +72,39 @@ object ScopeManager : XposedServiceHelper.OnServiceListener {
         if (_service.value === service) _service.value = null
     }
 
-    /** Re-reads scope and tools, for example after the user edits scope in LSPosed. */
+    /**
+     * Re-reads scope and tools, for example after the user edits scope in
+     * LSPosed, then drops apps that have no tools on and no open Tools screen.
+     */
     fun refresh() {
         val service = _service.value ?: return
         io.launch {
             try {
-                _scope.value = service.scope.toSet()
-                _tools.value = readTools(service)
+                // Under the write lock so a tool being saved is never missed.
+                writeLock.withLock {
+                    val scope = service.scope.toSet()
+                    val tools = readTools(service)
+                    _scope.value = scope
+                    _tools.value = tools
+                    val keep = editing.value + _waiting.value.keys
+                    scope.filter { it !in tools && it !in keep }
+                        .forEach { removeScope(service, it) }
+                }
             } catch (error: RuntimeException) {
                 Log.w(TAG, "refresh failed", error)
             }
         }
+    }
+
+    /** The Tools screen for [pkg] opened. */
+    fun startEditing(pkg: String) {
+        editing.update { it + pkg }
+    }
+
+    /** The Tools screen for [pkg] closed; release the scope if no tool is on. */
+    fun stopEditing(pkg: String) {
+        editing.update { it - pkg }
+        refresh()
     }
 
     fun setToolEnabled(pkg: String, tool: VoidTool, enabled: Boolean) {
@@ -102,19 +132,24 @@ object ScopeManager : XposedServiceHelper.OnServiceListener {
 
         val listener = object : XposedService.OnScopeEventListener {
             override fun onScopeRequestApproved(approved: List<String>) {
-                val tools = takeWaiting(pkg)
                 io.launch {
                     if (pkg !in approved) {
+                        takeWaiting(pkg)
                         toast("LSPosed did not add the app to the scope")
                         return@launch
                     }
+                    // From here on, new switches save directly.
                     _scope.update { it + pkg }
-                    if (tools.isEmpty()) {
-                        // Every waiting tool was turned off again before approval.
-                        removeScope(service, pkg)
-                    } else {
-                        tools.forEach { saveTool(service, pkg, it, true) }
-                    }
+                    // Save while the app is still marked as waiting, so a
+                    // refresh cannot drop the scope halfway through.
+                    val saved = _waiting.value[pkg].orEmpty()
+                    saved.forEach { saveTool(service, pkg, it, true) }
+                    val latest = takeWaiting(pkg)
+                    (saved - latest).forEach { saveTool(service, pkg, it, false) }
+                    (latest - saved).forEach { saveTool(service, pkg, it, true) }
+                    // All waiting tools were turned off before approval and the
+                    // screen is already closed, so nothing needs the scope.
+                    if (pkg !in editing.value) refresh()
                 }
             }
 
@@ -144,14 +179,13 @@ object ScopeManager : XposedServiceHelper.OnServiceListener {
     }
 
     private suspend fun disable(service: XposedService, pkg: String, tool: VoidTool) {
-        val waiting = _waiting.value[pkg]
-        if (waiting != null && tool in waiting) {
+        if (tool in _waiting.value[pkg].orEmpty()) {
             // Keep the request open; the approval handler cleans up.
             _waiting.update { it + (pkg to (it[pkg].orEmpty() - tool)) }
             return
         }
-        val remaining = saveTool(service, pkg, tool, false) ?: return
-        if (remaining.isEmpty() && pkg in _scope.value) removeScope(service, pkg)
+        // Scope stays while the screen is open; stopEditing releases it.
+        saveTool(service, pkg, tool, false)
     }
 
     /** Returns the tools left on for [pkg], or null when saving failed. */
