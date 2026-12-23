@@ -8,22 +8,22 @@ package com.voidtoolkit.tools
 enum class VoidTool(val id: String, val title: String, val description: String) {
     TLS(
         "flutter_tls",
-        "Disable Flutter TLS verification",
+        "Flutter TLS",
         "Bypass certificate checks inside Flutter apps",
     ),
     DEV(
         "hide_dev_options",
-        "Hide developer options",
+        "Hide Dev Options",
         "Report developer mode and ADB as off",
     ),
     SSL(
         "ssl_unpinning",
-        "Multi SSL unpinning",
+        "SSL Unpinning",
         "Defeat SSL pinning across many libraries",
     ),
     VPN(
         "hide_vpn",
-        "Hide VPN detection",
+        "Hide VPN",
         "Hide the active VPN from the app",
     );
 
