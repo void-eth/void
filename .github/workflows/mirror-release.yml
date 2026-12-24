@@ -1,0 +1,42 @@
+name: Mirror release to module repo
+
+# When a release is published here, copy its APK into a matching release on the
+# Xposed modules repo, so the module repo does not need a separate upload.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    if: ${{ !github.event.release.prerelease }}
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      TITLE: ${{ github.event.release.name }}
+      MODULE_REPO: Xposed-Modules-Repo/io.github.void_eth.voidtoolkit
+    steps:
+      - name: Download the APK from this release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir dist
+          ls -l dist
+
+      - name: Write the release notes to a file
+        env:
+          BODY: ${{ github.event.release.body }}
+        run: printf '%s' "$BODY" > notes.md
+
+      - name: Create the matching release on the module repo
+        env:
+          GH_TOKEN: ${{ secrets.MODULE_REPO_TOKEN }}
+        run: |
+          gh release create "$TAG" dist/*.apk \
+            --repo "$MODULE_REPO" \
+            --title "${TITLE:-$TAG}" \
+            --notes-file notes.md
