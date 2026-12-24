@@ -70,7 +70,7 @@ static bool vpn_hooks_installed = false;
 extern "C" {
 
 JNIEXPORT void JNICALL
-Java_com_fluttertls_bypass_NativeBridge_installVPNHooks(JNIEnv*, jclass) {
+Java_io_github_void_1eth_voidtoolkit_tools_NativeBridge_installVPNHooks(JNIEnv*, jclass) {
     if (vpn_hooks_installed) {
         LOGI("[VPN] Native hooks already installed");
         return;

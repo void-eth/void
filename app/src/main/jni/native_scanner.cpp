@@ -11,7 +11,7 @@
 extern "C" {
 
 JNIEXPORT jlong JNICALL
-Java_com_fluttertls_bypass_NativeBridge_findPatternInFile(
+Java_io_github_void_1eth_voidtoolkit_tools_NativeBridge_findPatternInFile(
         JNIEnv *env, jobject, jstring filePath, jstring pattern) {
     const char *path = env->GetStringUTFChars(filePath, nullptr);
     const char *pat = env->GetStringUTFChars(pattern, nullptr);
@@ -27,7 +27,7 @@ Java_com_fluttertls_bypass_NativeBridge_findPatternInFile(
 }
 
 JNIEXPORT jlong JNICALL
-Java_com_fluttertls_bypass_NativeBridge_findPatternInMemory(
+Java_io_github_void_1eth_voidtoolkit_tools_NativeBridge_findPatternInMemory(
         JNIEnv *env, jobject, jlong baseAddr, jlong size, jstring pattern) {
     const char *pat = env->GetStringUTFChars(pattern, nullptr);
 
@@ -41,7 +41,7 @@ Java_com_fluttertls_bypass_NativeBridge_findPatternInMemory(
 }
 
 JNIEXPORT jlong JNICALL
-Java_com_fluttertls_bypass_NativeBridge_scanModuleForPattern(
+Java_io_github_void_1eth_voidtoolkit_tools_NativeBridge_scanModuleForPattern(
         JNIEnv *env, jobject, jstring moduleName, jstring pattern) {
     const char *mod = env->GetStringUTFChars(moduleName, nullptr);
     const char *pat = env->GetStringUTFChars(pattern, nullptr);
@@ -57,19 +57,19 @@ Java_com_fluttertls_bypass_NativeBridge_scanModuleForPattern(
 }
 
 JNIEXPORT jint JNICALL
-Java_com_fluttertls_bypass_NativeBridge_hookFunction(
+Java_io_github_void_1eth_voidtoolkit_tools_NativeBridge_hookFunction(
         JNIEnv *, jobject, jlong targetAddr, jint retval) {
     return installHook((void*)targetAddr, retval);
 }
 
 JNIEXPORT jint JNICALL
-Java_com_fluttertls_bypass_NativeBridge_unhookFunction(
+Java_io_github_void_1eth_voidtoolkit_tools_NativeBridge_unhookFunction(
         JNIEnv *, jobject, jlong targetAddr) {
     return removeHook((void*)targetAddr);
 }
 
 JNIEXPORT jlong JNICALL
-Java_com_fluttertls_bypass_NativeBridge_getModuleBase(
+Java_io_github_void_1eth_voidtoolkit_tools_NativeBridge_getModuleBase(
         JNIEnv *env, jobject, jstring moduleName) {
     const char *name = env->GetStringUTFChars(moduleName, nullptr);
     long base = getModuleBase(name);
@@ -78,7 +78,7 @@ Java_com_fluttertls_bypass_NativeBridge_getModuleBase(
 }
 
 JNIEXPORT jlong JNICALL
-Java_com_fluttertls_bypass_NativeBridge_getModuleSize(
+Java_io_github_void_1eth_voidtoolkit_tools_NativeBridge_getModuleSize(
         JNIEnv *env, jobject, jstring moduleName) {
     const char *name = env->GetStringUTFChars(moduleName, nullptr);
     long size = getModuleSize(name);

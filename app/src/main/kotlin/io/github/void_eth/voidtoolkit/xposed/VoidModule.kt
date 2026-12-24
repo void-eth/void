@@ -3,11 +3,11 @@ package io.github.void_eth.voidtoolkit.xposed
 import android.app.Application
 import android.content.pm.ApplicationInfo
 import android.util.Log
-import com.fluttertls.bypass.DeveloperOptionsHider
-import com.fluttertls.bypass.FlutterDetector
-import com.fluttertls.bypass.SSLUnpinner
-import com.fluttertls.bypass.TLSHooker
-import com.fluttertls.bypass.VPNHider
+import io.github.void_eth.voidtoolkit.tools.DeveloperOptionsHider
+import io.github.void_eth.voidtoolkit.tools.FlutterDetector
+import io.github.void_eth.voidtoolkit.tools.SSLUnpinner
+import io.github.void_eth.voidtoolkit.tools.TLSHooker
+import io.github.void_eth.voidtoolkit.tools.VPNHider
 import io.github.void_eth.voidtoolkit.tools.VoidTool
 import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedModuleInterface.ModuleLoadedParam

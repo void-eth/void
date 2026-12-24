@@ -1,4 +1,4 @@
-package com.fluttertls.bypass;
+package io.github.void_eth.voidtoolkit.tools;
 
 import android.os.Build;
 import android.util.Log;
@@ -69,7 +69,7 @@ public class NativeBridge {
 
         // Strategy 3: Brute-force common paths
         String[] paths = {
-            "/data/data/com.fluttertls.bypass/lib/libfluttertls.so",
+            "/data/data/io.github.void_eth.voidtoolkit/lib/libfluttertls.so",
         };
         for (String path : paths) {
             if (tryLoad(path)) return true;

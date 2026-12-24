@@ -14,5 +14,5 @@
 -keepclasseswithmembernames class * {
     native <methods>;
 }
--keep class com.fluttertls.bypass.NativeBridge { *; }
--keep class com.fluttertls.bypass.** { *; }
+-keep class io.github.void_eth.voidtoolkit.tools.NativeBridge { *; }
+-keep class io.github.void_eth.voidtoolkit.tools.** { *; }
