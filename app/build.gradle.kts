@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.voidtoolkit"
+    namespace = "io.github.void_eth.voidtoolkit"
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
@@ -14,11 +14,11 @@ android {
     ndkVersion = "27.0.12077973"
 
     defaultConfig {
-        applicationId = "com.voidtoolkit"
+        applicationId = "io.github.void_eth.voidtoolkit"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
         vectorDrawables { useSupportLibrary = true }
 
         // Native code for the Flutter TLS bypass (pattern scan + inline hook).
