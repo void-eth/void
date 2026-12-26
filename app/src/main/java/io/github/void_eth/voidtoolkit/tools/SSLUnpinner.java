@@ -13,6 +13,7 @@ import java.security.cert.X509Certificate;
 import java.util.Arrays;
 import java.util.List;
 
+import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 
@@ -407,6 +408,22 @@ public class SSLUnpinner {
     // ==================== F. Other libraries ====================
 
     private void hookTrustKit(ClassLoader cl) {
+        // Replace TrustKit's pinned SSLSocketFactory with the system default one,
+        // so pinned connections fall back to normal trust.
+        tryHookClass(cl, "com.datatheorem.android.trustkit.TrustKit", clazz -> {
+            for (Method m : clazz.getDeclaredMethods()) {
+                if (m.getName().equals("getSSLSocketFactory")) {
+                    try {
+                        module.hook(m).intercept(chain ->
+                                SSLContext.getDefault().getSocketFactory());
+                        hookCount++;
+                    } catch (Throwable t) {
+                        Log.w(TAG, "[SSL] TrustKit getSSLSocketFactory hook failed: " + t.getMessage());
+                    }
+                }
+            }
+        });
+
         tryHookClass(cl, "com.datatheorem.android.trustkit.pinning.OkHostnameVerifier", clazz -> {
             for (Method m : clazz.getDeclaredMethods()) {
                 if (m.getName().equals("verify") && m.getReturnType() == boolean.class) {
