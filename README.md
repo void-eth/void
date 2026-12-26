@@ -33,6 +33,7 @@ framework scopes that app for you. The hooks take effect the next time it launch
 - **SSL Unpinning**: defeat pinning across the common libraries
 - **Hide VPN**: keep an active VPN out of sight
 - **Hide Dev Options**: report developer mode and ADB as off
+- **PairIP Bypass**: defeat Google Play PairIP checks and its forced exits
 
 Each app keeps its own set of tools, so nothing runs where you did not ask for it.
 
