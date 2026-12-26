@@ -86,73 +86,17 @@ public class TLSHooker {
         } catch (InterruptedException ignored) {
         }
 
-        String arch = getArchitecture();
-        Log.i(TAG, "[INFO] Scanning " + arch + " patterns in memory");
-
-        hookFromMemory(baseAddr, moduleSize, bridge, arch);
-
-        if (!hooked && detector != null && detector.getFlutterLibPath() != null) {
-            Log.i(TAG, "[INFO] Memory scan failed, trying file scan");
-            hookFromFile(detector.getFlutterLibPath(), bridge, arch);
-        }
+        installCertHook(bridge);
     }
 
-    private String getArchitecture() {
-        if (detector != null && detector.getArchitecture() != null) {
-            return detector.getArchitecture();
-        }
-        // Detect from system
-        String[] abis = Build.SUPPORTED_ABIS;
-        if (abis.length > 0) {
-            String abi = abis[0];
-            if (abi.contains("arm64")) return "arm64";
-            if (abi.contains("x86_64")) return "x86_64";
-            if (abi.contains("x86")) return "x86";
-            if (abi.contains("arm")) return "arm";
-        }
-        return "arm64";
-    }
-
-    private void hookFromMemory(long baseAddr, long moduleSize, NativeBridge bridge, String arch) {
-        int[] retval = new int[1];
-        long offset = PatternScanner.scanMemory(baseAddr, moduleSize, arch, retval);
-        if (offset < 0) {
-            Log.w(TAG, "[WARN] No pattern match in memory for " + arch);
-            return;
-        }
-
-        long targetAddr = baseAddr + offset;
-        installHook(bridge, targetAddr, retval[0]);
-    }
-
-    private void hookFromFile(String libPath, NativeBridge bridge, String arch) {
-        int[] retval = new int[1];
-        long offset = PatternScanner.scanFile(libPath, arch, retval);
-        if (offset < 0) {
-            Log.e(TAG, "[ERROR] No pattern match in file either");
-            return;
-        }
-
-        long baseAddr = bridge.getModuleBase(FLUTTER_LIB);
-        if (baseAddr == 0) {
-            Log.e(TAG, "[ERROR] libflutter.so base not found for file offset hook");
-            return;
-        }
-
-        long targetAddr = baseAddr + offset;
-        installHook(bridge, targetAddr, retval[0]);
-    }
-
-    private void installHook(NativeBridge bridge, long targetAddr, int retval) {
-        Log.i(TAG, "[INFO] Hooking at 0x" + Long.toHexString(targetAddr)
-                + " retval=" + retval + " for " + packageName);
-
-        int result = bridge.hookFunction(targetAddr, retval);
+    private void installCertHook(NativeBridge bridge) {
+        Log.i(TAG, "[INFO] Installing Flutter CertificateCallback hook for " + packageName);
+        int result = bridge.hookFlutterCert();
         if (result == 0) {
             hooked = true;
             Log.i(TAG, "[INFO] TLS bypass ACTIVE for " + packageName);
         } else {
-            Log.e(TAG, "[ERROR] Hook failed with code " + result + " for " + packageName);
+            Log.w(TAG, "[WARN] CertificateCallback hook not applied (code " + result + ") for " + packageName);
         }
     }
 

@@ -128,9 +128,7 @@ public class NativeBridge {
         return loaded;
     }
 
-    public native long findPatternInFile(String filePath, String pattern);
-    public native long findPatternInMemory(long baseAddr, long size, String pattern);
-    public native long scanModuleForPattern(String moduleName, String pattern);
+    public native int hookFlutterCert();
     public native int hookFunction(long targetAddr, int retval);
     public native int unhookFunction(long targetAddr);
     public native long getModuleBase(String moduleName);

@@ -7,6 +7,8 @@
 #include <cerrno>
 #include <map>
 #include <mutex>
+#include <dlfcn.h>
+#include <link.h>
 
 #define TAG "Void"
 #define LOGD(...) __android_log_print(ANDROID_LOG_DEBUG, TAG, __VA_ARGS__)
@@ -148,4 +150,93 @@ int removeHook(void* targetAddr) {
     hooks.erase(it);
     LOGI("Hook removed at 0x%lx", (unsigned long)addr);
     return 0;
+}
+
+// ==================== Flutter CertificateCallback hook ====================
+// Targets dart::bin::SSLCertContext::CertificateCallback -- the Dart-level
+// callback that decides whether to accept a certificate. Writing
+// MOV W0, #1; RET there means "accept the cert" with NO side effects, so it
+// is safe on every Flutter build, PAC-enabled ones included. The older
+// ssl_verify_peer_cert / ssl_crypto_x509 targets had side effects and crashed
+// some builds (Moneybox, Vervora).
+
+struct FlutterSeg {
+    const char* name;
+    uintptr_t rxBase;
+    uintptr_t rxSize;
+    bool found;
+};
+
+static int findRX(struct dl_phdr_info* info, size_t, void* data) {
+    auto* s = (FlutterSeg*)data;
+    if (!info->dlpi_name || !s->name || !strstr(info->dlpi_name, s->name)) return 0;
+    s->found = true;
+    for (int i = 0; i < info->dlpi_phnum; i++) {
+        if (info->dlpi_phdr[i].p_type == PT_LOAD && (info->dlpi_phdr[i].p_flags & PF_X)) {
+            s->rxBase = (uintptr_t)info->dlpi_addr + info->dlpi_phdr[i].p_vaddr;
+            s->rxSize = info->dlpi_phdr[i].p_memsz;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int findAndHookX509Verify(const char* moduleName) {
+#if defined(__aarch64__)
+    FlutterSeg seg = {};
+    seg.name = moduleName;
+    dl_iterate_phdr(findRX, &seg);
+    if (!seg.found || !seg.rxBase) {
+        LOGD("[CERT] %s R-X segment not found", moduleName);
+        return -1;
+    }
+
+    const uint8_t* base = (const uint8_t*)seg.rxBase;
+
+    // CertificateCallback prologue:
+    // FF 03 01 D1 FE 0B 00 F9 F6 57 02 A9 F4 4F 03 A9 1F 04 00 71 ?0 ?? ?? 54
+    static const uint8_t BODY[] = {
+        0xFF, 0x03, 0x01, 0xD1,
+        0xFE, 0x0B, 0x00, 0xF9,
+        0xF6, 0x57, 0x02, 0xA9,
+        0xF4, 0x4F, 0x03, 0xA9,
+        0x1F, 0x04, 0x00, 0x71,
+    };
+
+    uintptr_t match = 0;
+    for (size_t i = 0; i + 24 <= seg.rxSize; i += 4) {
+        if (memcmp(base + i, BODY, 20) == 0 &&
+            (base[i + 20] & 0x0F) == 0x00 &&
+            base[i + 23] == 0x54) {
+            match = seg.rxBase + i;
+            break;
+        }
+    }
+
+    if (!match) {
+        LOGD("[CERT] CertificateCallback pattern not found");
+        return -1;
+    }
+
+    uintptr_t entry = match;
+    bool isPac = false;
+
+    // If preceded by PACIASP (3F 23 03 D5), the real entry is 4 bytes earlier.
+    if (match >= seg.rxBase + 4) {
+        uint32_t prev;
+        memcpy(&prev, (void*)(match - 4), 4);
+        if (prev == 0xD503233F) {
+            isPac = true;
+            entry = match - 4;
+        }
+    }
+
+    LOGI("[CERT] CertificateCallback at 0x%lx (offset 0x%lx%s)",
+         (unsigned long)entry, (unsigned long)(entry - seg.rxBase),
+         isPac ? ", PAC" : "");
+
+    return installHook((void*)entry, 1);
+#else
+    return -1;
+#endif
 }
