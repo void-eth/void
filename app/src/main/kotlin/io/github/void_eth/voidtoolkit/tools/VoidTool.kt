@@ -25,6 +25,11 @@ enum class VoidTool(val id: String, val title: String, val description: String) 
         "hide_vpn",
         "Hide VPN",
         "Hide the active VPN from the app",
+    ),
+    PAIRIP(
+        "pairip_bypass",
+        "PairIP Bypass",
+        "Neutralize Play PairIP checks and block its exits",
     );
 
     companion object {

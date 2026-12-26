@@ -5,6 +5,7 @@ import android.content.pm.ApplicationInfo
 import android.util.Log
 import io.github.void_eth.voidtoolkit.tools.DeveloperOptionsHider
 import io.github.void_eth.voidtoolkit.tools.FlutterDetector
+import io.github.void_eth.voidtoolkit.tools.PairIpBypass
 import io.github.void_eth.voidtoolkit.tools.SSLUnpinner
 import io.github.void_eth.voidtoolkit.tools.TLSHooker
 import io.github.void_eth.voidtoolkit.tools.VPNHider
@@ -62,6 +63,10 @@ class VoidModule : XposedModule() {
         if (VoidTool.VPN.id in tools) {
             runCatching { VPNHider(this).install(param) }
                 .onFailure { log(Log.WARN, TAG, "vpn hiding failed for $pkg: ${it.message}") }
+        }
+        if (VoidTool.PAIRIP.id in tools) {
+            runCatching { PairIpBypass(this).install(param) }
+                .onFailure { log(Log.WARN, TAG, "pairip bypass failed for $pkg: ${it.message}") }
         }
     }
 
