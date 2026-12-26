@@ -13,7 +13,7 @@ import java.lang.reflect.Method;
  * to report all developer options as disabled.
  */
 public class DeveloperOptionsHider {
-    private static final String TAG = "FlutterTLSBypass";
+    private static final String TAG = "Void";
 
     private static final String[] SETTINGS_KEYS = {
             "development_settings_enabled",

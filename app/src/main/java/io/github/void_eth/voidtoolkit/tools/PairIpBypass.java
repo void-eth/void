@@ -27,7 +27,7 @@ import java.util.Set;
  * instead of giving up at onPackageReady.
  */
 public class PairIpBypass {
-    private static final String TAG = "FlutterTLSBypass";
+    private static final String TAG = "Void";
 
     private static final long DEADLINE_MS = 5000L;
     private static final long POLL_MS = 200L;

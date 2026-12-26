@@ -22,7 +22,7 @@ import javax.net.ssl.X509TrustManager;
  * Each hook is isolated in try/catch so a missing class can't abort the rest.
  */
 public class SSLUnpinner {
-    private static final String TAG = "FlutterTLSBypass";
+    private static final String TAG = "Void";
 
     private static final X509TrustManager TRUST_ALL = new X509TrustManager() {
         @Override public void checkClientTrusted(X509Certificate[] chain, String authType) {}

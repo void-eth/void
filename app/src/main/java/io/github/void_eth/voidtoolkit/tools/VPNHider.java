@@ -23,7 +23,7 @@ import java.util.List;
  * Native tier (I): hooks getifaddrs/open via bundled .so (loaded separately).
  */
 public class VPNHider {
-    private static final String TAG = "FlutterTLSBypass";
+    private static final String TAG = "Void";
 
     private static final int TRANSPORT_VPN = 4;
     private static final int NET_CAPABILITY_NOT_VPN = 15;
@@ -383,7 +383,7 @@ public class VPNHider {
     // ==================== I. Native tier ====================
 
     private void loadNativeVPNHooks() {
-        // The native lib (libfluttertls.so) is already loaded by NativeBridge.
+        // The native lib (libvoidhooks.so) is already loaded by NativeBridge.
         // Call native method to install VPN-hiding hooks (getifaddrs filter, /proc filter).
         try {
             if (NativeBridge.isLoaded()) {

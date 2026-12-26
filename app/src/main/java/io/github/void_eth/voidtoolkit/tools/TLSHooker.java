@@ -4,7 +4,7 @@ import android.os.Build;
 import android.util.Log;
 
 public class TLSHooker {
-    private static final String TAG = "FlutterTLSBypass";
+    private static final String TAG = "Void";
     private static final int MAX_WAIT_MS = 30000;
     private static final int POLL_INTERVAL_MS = 200;
     private static final String FLUTTER_LIB = "libflutter.so";
@@ -34,7 +34,7 @@ public class TLSHooker {
 
         hookAttempted = true;
 
-        Thread hookThread = new Thread(this::waitAndHook, "FlutterTLSBypass-Hook");
+        Thread hookThread = new Thread(this::waitAndHook, "Void-Hook");
         hookThread.setDaemon(true);
         hookThread.start();
     }

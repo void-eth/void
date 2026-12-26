@@ -7,7 +7,7 @@ import android.util.Log;
 import java.io.File;
 
 public class FlutterDetector {
-    private static final String TAG = "FlutterTLSBypass";
+    private static final String TAG = "Void";
 
     private final ApplicationInfo appInfo;
     private String flutterLibPath;

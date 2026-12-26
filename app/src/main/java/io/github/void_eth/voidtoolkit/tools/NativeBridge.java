@@ -7,12 +7,12 @@ import java.io.File;
 import java.lang.reflect.Field;
 
 public class NativeBridge {
-    private static final String TAG = "FlutterTLSBypass";
+    private static final String TAG = "Void";
     private static boolean loaded = false;
 
     static {
         try {
-            System.loadLibrary("fluttertls");
+            System.loadLibrary("voidhooks");
             loaded = true;
             Log.i(TAG, "[INFO] Native library loaded via loadLibrary");
         } catch (UnsatisfiedLinkError e1) {
@@ -37,10 +37,10 @@ public class NativeBridge {
             String apkDir = new File(apkPath).getParent();
             Log.d(TAG, "[DEBUG] Module APK dir: " + apkDir);
 
-            // Try extracted path: <apk-dir>/lib/<archDir>/libfluttertls.so
+            // Try extracted path: <apk-dir>/lib/<archDir>/libvoidhooks.so
             String[] tryDirs = { archDir, abi };
             for (String dir : tryDirs) {
-                String path = apkDir + "/lib/" + dir + "/libfluttertls.so";
+                String path = apkDir + "/lib/" + dir + "/libvoidhooks.so";
                 if (tryLoad(path)) return true;
             }
         }
@@ -58,7 +58,7 @@ public class NativeBridge {
                         String nativeLibDir = (String) appInfo.getClass()
                                 .getField("nativeLibraryDir").get(appInfo);
                         if (nativeLibDir != null) {
-                            String path = nativeLibDir + "/libfluttertls.so";
+                            String path = nativeLibDir + "/libvoidhooks.so";
                             if (tryLoad(path)) return true;
                         }
                     }
@@ -69,7 +69,7 @@ public class NativeBridge {
 
         // Strategy 3: Brute-force common paths
         String[] paths = {
-            "/data/data/io.github.void_eth.voidtoolkit/lib/libfluttertls.so",
+            "/data/data/io.github.void_eth.voidtoolkit/lib/libvoidhooks.so",
         };
         for (String path : paths) {
             if (tryLoad(path)) return true;

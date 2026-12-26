@@ -3,7 +3,7 @@ package io.github.void_eth.voidtoolkit.tools;
 import android.util.Log;
 
 public class PatternScanner {
-    private static final String TAG = "FlutterTLSBypass";
+    private static final String TAG = "Void";
 
     private static final String[][] ARM64_PATTERNS = {
         {"F? 0F 1C F8 F? 5? 01 A9 F? 5? 02 A9 F? ?? 03 A9 ?? ?? ?? ?? 68 1A 40 F9",
